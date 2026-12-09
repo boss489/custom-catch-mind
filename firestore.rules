@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function teamRoom(roomId) { return get(/databases/$(database)/documents/teamRooms/$(roomId)).data; }
+    function member(roomId) { return signedIn() && request.auth.uid in teamRoom(roomId).participants.keys(); }
+    function sameTeam(roomId, teamId) { return member(roomId) && teamRoom(roomId).participants[request.auth.uid].teamId == teamId; }
+
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+    match /rooms/{roomId} {
+      allow create: if signedIn() && request.resource.data.participants[0].id == request.auth.uid;
+      allow read: if signedIn();
+      allow update, delete: if signedIn();
+      match /messages/{messageId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500 &&
+          request.resource.data.sender.id is string && request.resource.data.timestamp is timestamp;
+      }
+    }
+    match /words/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /teamRooms/{roomId} {
+      allow read: if signedIn();
+      allow write: if false;
+      match /teams/{teamId} {
+        allow read: if signedIn() && (sameTeam(roomId, teamId) || teamRoom(roomId).ownerUid == request.auth.uid);
+        allow update: if sameTeam(roomId, teamId) &&
+          resource.data.drawerUid == request.auth.uid &&
+          teamRoom(roomId).status == 'active' &&
+          request.time.toMillis() < teamRoom(roomId).roundEndsAt &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawingData']) &&
+          request.resource.data.drawingData is list &&
+          request.resource.data.drawingData.size() <= 4000;
+        allow create, delete: if false;
+      }
+      match /secrets/{teamId} {
+        allow read: if sameTeam(roomId, teamId) &&
+          get(/databases/$(database)/documents/teamRooms/$(roomId)/teams/$(teamId)).data.drawerUid == request.auth.uid;
+        allow write: if false;
+      }
+    }
+  }
+}
