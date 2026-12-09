@@ -8,4 +8,8 @@ function rankScores(scores) {
 function validTeamCount(count) {
   return Number.isInteger(count) && count >= 2 && count <= 8;
 }
-module.exports = { nextDrawer, rankScores, validTeamCount };
+function validTeamName(name) {
+  return typeof name === 'string' && name.trim().length >= 1 && name.trim().length <= 12 &&
+    !/[\u0000-\u001f\u007f]/.test(name);
+}
+module.exports = { nextDrawer, rankScores, validTeamCount, validTeamName };

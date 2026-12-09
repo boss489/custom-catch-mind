@@ -3,7 +3,7 @@ const admin = require('firebase-admin');
 const { randomInt } = require('node:crypto');
 admin.initializeApp();
 const db = admin.firestore();
-const { nextDrawer, rankScores, validTeamCount } = require('./gameLogic');
+const { nextDrawer, rankScores, validTeamCount, validTeamName } = require('./gameLogic');
 const words = [
   'apple', 'banana', 'elephant', 'giraffe', 'airplane', 'bicycle', 'rainbow', 'mountain',
   'pencil', 'castle', 'robot', 'pizza', 'ocean', 'snowman', 'basketball', 'butterfly',
@@ -60,10 +60,11 @@ exports.createTeamRoom = onCall(async request => {
         tx.create(ref, { ownerUid: uid, participants: { [uid]: { name, teamId: null, ready: false } }, settings: { ...defaults, teamCount },
           status: 'lobby', round: 0, startedAt: null, endedAt: null, roundStartedAt: null, roundEndsAt: null,
           teamScores: Object.fromEntries(teamIds.map(teamId => [teamId, 0])),
+          teamNames: Object.fromEntries(teamIds.map(teamId => [teamId, `${teamId.slice(4)}조`])),
           rankings: teamIds,
           createdAt: admin.firestore.FieldValue.serverTimestamp() });
         for (const teamId of teamIds) tx.create(teamRef(id, teamId), {
-          name: `Team ${teamId.slice(4)}`, members: [], drawerUid: null, questionNumber: 0, passCount: 0,
+          name: `${teamId.slice(4)}조`, members: [], drawerUid: null, questionNumber: 0, passCount: 0,
           score: 0, answers: [], drawingData: []
         });
       });
@@ -111,6 +112,22 @@ exports.assignTeamMember = onCall(async request => {
     tx.update(oldRef, { members: oldTeam.data().members.filter(member => member !== uid) });
     tx.update(newRef, { members: admin.firestore.FieldValue.arrayUnion(uid) });
     tx.update(ref, { [`participants.${uid}.teamId`]: target });
+  });
+  return { ok: true };
+});
+
+exports.renameTeam = onCall(async request => {
+  const uid = requireAuth(request), id = checkRoomId(request.data?.roomId);
+  const teamId = String(request.data?.teamId || ''), name = typeof request.data?.name === 'string' ? request.data.name.trim() : '';
+  if (!validTeamName(name)) fail('invalid-argument', 'Team name must be 1 to 12 characters.');
+  await db.runTransaction(async tx => {
+    const ref = roomRef(id), snap = await tx.get(ref);
+    if (!snap.exists) fail('not-found', 'Room not found.');
+    const room = snap.data(); checkHost(room, uid);
+    if (room.status !== 'lobby') fail('failed-precondition', 'Game has started.');
+    if (!Array.from({ length: room.settings.teamCount }, (_, i) => `team${i + 1}`).includes(teamId)) fail('invalid-argument', 'Invalid team.');
+    tx.update(ref, { [`teamNames.${teamId}`]: name });
+    tx.update(teamRef(id, teamId), { name });
   });
   return { ok: true };
 });
