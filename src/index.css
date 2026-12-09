@@ -1,15 +1,30 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: rgb(142, 202, 230);
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap');
 
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
+:root{--ink:#172a35;--cream:#fff8e9;--paper:#fffdf7;--coral:#f36b4d;--yellow:#ffd64e;--mint:#49c9a6;--blue:#79bbdf;--line:#c8c6b9;--display:'Fredoka','Trebuchet MS',sans-serif;--body:'DM Sans',Arial,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{min-width:320px}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+::selection{background:var(--yellow);color:var(--ink)}
+.brand-mark{display:inline-flex;position:relative;flex-direction:column;width:max-content;font-family:var(--display);font-weight:700;line-height:.78;letter-spacing:-.075em;transform:rotate(-5deg);filter:drop-shadow(4px 5px 0 var(--ink));-webkit-text-stroke:2px var(--ink)}
+.brand-mark__top{color:var(--cream);font-size:clamp(4.2rem,11vw,10rem)}
+.brand-mark__bottom{color:var(--yellow);font-size:clamp(5.4rem,14vw,13rem);margin-left:.3em}
+.brand-mark__bang{color:var(--coral);display:inline-block;transform:rotate(12deg)}
+.brand-mark__scribble{position:absolute;width:68%;bottom:-.2em;left:18%;color:var(--coral);transform:rotate(1deg)}
+.brand-mark--small{filter:none;-webkit-text-stroke:1px var(--ink);transform:rotate(-4deg)}
+.brand-mark--small .brand-mark__top{font-size:1.35rem;color:var(--paper)}
+.brand-mark--small .brand-mark__bottom{font-size:1.75rem}
+.brand-mark--small .brand-mark__scribble{display:none}
+.game-button{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-height:52px;padding:12px 22px;border:2px solid var(--ink);border-radius:14px;background:var(--yellow);color:var(--ink);font-weight:800;text-decoration:none;box-shadow:4px 5px 0 var(--ink);transition:transform .16s cubic-bezier(.2,1.8,.5,1),box-shadow .16s}
+.game-button:hover{transform:translateY(-3px);box-shadow:4px 8px 0 var(--ink)}
+.game-button:active{transform:translate(3px,4px) scale(.97);box-shadow:1px 1px 0 var(--ink)}
+.game-button--coral{background:var(--coral);color:#fff}
+.game-button--mint{background:var(--mint)}
+.game-button--ghost{background:transparent;box-shadow:none}
+.game-button--ghost:hover{box-shadow:none}
+.eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}

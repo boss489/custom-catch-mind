@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { doc, onSnapshot, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { Palette, PenLine, Trash2 } from 'lucide-react';
 import './Whiteboard.css'
 
 const Whiteboard = ({
@@ -15,7 +16,7 @@ const Whiteboard = ({
     const contextRef = useRef(null);
     const isDrawing = useRef(false);
     const lastPoint = useRef(null);
-    const [color, setColor] = useState('#000000');
+    const [color, setColor] = useState('#172a35');
     const [brushSize, setBrushSize] = useState(5);
     const lastBatchRef = useRef([]);
     const batchTimerRef = useRef(null);
@@ -186,40 +187,14 @@ useEffect(() => {
                 onPointerMove={draw}
                 onPointerUp={stopDrawing}
                 onPointerLeave={stopDrawing}
-                style={{
-                    border: '1px solid #000',
-                    cursor: currentUser?.id === currentDrawer ? 'crosshair' : 'default',
-                    backgroundColor: '#ffffff',
-                    touchAction: 'none'
-                }}
+                style={{ cursor: currentUser?.id === currentDrawer ? 'crosshair' : 'default', touchAction: 'none' }}
             />
 
             {currentUser?.id === currentDrawer && (
-                <div className="drawing-controls">
-                    <div className="color-picker">
-                        <label>Color:</label>
-                        <input
-                            type="color"
-                            value={color}
-                            onChange={(e) => setColor(e.target.value)}
-                        />
-                    </div>
-                    <div className="brush-size">
-                        <label>Brush Size: {brushSize}px</label>
-                        <input
-                            type="range"
-                            min="1"
-                            max="20"
-                            value={brushSize}
-                            onChange={(e) => setBrushSize(parseInt(e.target.value))}
-                        />
-                    </div>
-                    <button
-                        onClick={clearCanvas}
-                        className="colorfullButton"
-                    >
-                        Clear Canvas
-                    </button>
+                <div className="drawing-controls" aria-label="Drawing tools">
+                    <div className="drawing-tool-group"><Palette size={19} aria-hidden="true" /><span className="sr-only">Colors</span>{['#172a35', '#f36b4d', '#ffd64e', '#49c9a6', '#79bbdf', '#a55aa6'].map(swatch => <button key={swatch} type="button" className={`drawing-swatch${color === swatch ? ' is-selected' : ''}`} style={{ '--swatch': swatch }} aria-label={`Use color ${swatch}`} aria-pressed={color === swatch} onClick={() => setColor(swatch)} />)}<input type="color" className="drawing-custom-color" aria-label="Choose a custom color" value={color} onChange={e => setColor(e.target.value)} /></div>
+                    <div className="drawing-tool-group drawing-brushes"><PenLine size={19} aria-hidden="true" /><span className="sr-only">Brush size</span>{[3, 7, 14].map(size => <button key={size} type="button" className={`drawing-brush${brushSize === size ? ' is-selected' : ''}`} aria-label={`${size} pixel brush`} aria-pressed={brushSize === size} onClick={() => setBrushSize(size)}><i style={{ width: size + 3, height: size + 3 }} /></button>)}</div>
+                    <button type="button" onClick={clearCanvas} className="drawing-clear"><Trash2 size={20} /><span>Clear</span></button>
                 </div>
             )}
         </div>

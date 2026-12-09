@@ -1,7 +1,8 @@
 import React, {useState, useEffect, useRef, useCallback} from 'react';
 import {doc, collection, addDoc, getDoc} from "firebase/firestore";
 import { db } from "../firebaseConfig";
-import { TransitionGroup, CSSTransition } from 'react-transition-group';
+import { Crown, Timer, Sparkles } from 'lucide-react';
+import './GameRound.css';
 
 const GameRound = ({
                        roomId = '',
@@ -331,360 +332,67 @@ const GameRound = ({
             .map((letter, index) => revealedPositions.includes(index) ? letter : '_')
             .join(' ');
     };
-    const styles = {
-        container: {
-            backgroundColor: "#F5F0CD",
-            padding: "25px",
-            borderRadius: "12px",
-            boxShadow: "0 8px 16px rgba(0, 0, 0, 0.1)",
-            fontFamily: "Arial, sans-serif",
-            maxWidth: "800px",
-            margin: "0 10 auto",
-        },
-        title: {
-            fontSize: "2rem",
-            fontWeight: "bold",
-            marginBottom: "20px",
-            color: "#2C3E50",
-            textAlign: "center",
-        },
-        section: {
-            backgroundColor: "rgba(255, 255, 255, 0.7)",
-            padding: "20px 0",
-            borderRadius: "10px",
-            marginBottom: "20px",
-            boxShadow: "0 4px 8px rgba(0, 0, 0, 0.05)",
-            transition: "transform 0.2s",
-        },
-        button: {
-            backgroundColor: "#FADA7A",
-            border: "none",
-            borderRadius: "8px",
-            padding: "12px 20px",
-            cursor: "pointer",
-            fontWeight: "bold",
-            color: "#333",
-            marginRight: "10px",
-            marginBottom: "10px",
-            boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-            transition: "transform 0.2s, box-shadow 0.2s",
-            ":hover": {
-                transform: "translateY(-2px)",
-                boxShadow: "0 4px 8px rgba(0, 0, 0, 0.15)",
-            }
-        },
-        listItem: {
-            listStyleType: "none",
-            marginBottom: "10px",
-            padding: "8px",
-            borderRadius: "6px",
-            backgroundColor: "rgba(255, 255, 255, 0.5)",
-            justifyContent: "space-between",
-            alignItems: "center",
-        },
-        listContainer: {
-            padding: "0",
-            margin: "0",
-        },
-        lineThrough: {
-            textDecoration: "line-through",
-            opacity: "0.7",
-        },
-        bold: {
-            fontWeight: "bold",
-            color: "#2C3E50",
-        },
-        timeDisplay: {
-            fontSize: "1.2rem",
-            fontWeight: "bold",
-            color: "#E67E22",
-            textAlign: "center",
-            marginTop: "10px",
-        },
-        wordDisplay: {
-            textAlign: "center",
-            fontSize: "1.5rem",
-            margin: "15px 0",
-            padding: "15px",
-            backgroundColor: "white",
-            borderRadius: "8px",
-            boxShadow: "0 2px 4px rgba(0, 0, 0, 0.05)",
-        },
-        scoreboardTitle: {
-            textAlign: "center",
-            color: "#2C3E50",
-            marginBottom: "15px",
-        },
-        scoreItem: {
-            display: "flex",
-            justifyContent: "space-between",
-            padding: "0px 25px",
-            backgroundColor: "rgba(255, 255, 255, 0.4)",
-            borderRadius: "6px",
-            transition: "all 0.5s ease",
-            margin:"10px 0",
-        },
-        scoreValue: {
-            transition: "transform 0.3s ease",
-        },
-        scoreAnimated: {
-            transform: "scale(1.2)",
-            backgroundColor: "#FADA7A",
-        },
-        colorfulButtons: {
-            "backgroundColor": "#81BFDA",
-            "border": "2px solid #FADA7A",  // Made border thicker
-            "borderRadius": "12px",         // Increased border radius
-            "boxShadow": "rgba(46, 47, 47, 0.3) 0 4px 8px 0, inset 0 1px 2px rgba(255,255,255,0.3)", // Enhanced shadow with inner glow
-            "boxSizing": "border-box",
-            "color": "rgba(46, 47, 47, 0.8)",
-            "cursor": "pointer",
-            "padding": "2px 16px",         // Increased padding
-            "position": "relative",
-            "textDecoration": "none",
-            "touchAction": "manipulation",
-            "width": "130px",
-            "fontSize": "17px",
-            "lineHeight": "32px",          // Slightly taller
-            "fontWeight": "600",           // Made text bolder
-            "transition": "all 0.2s ease", // Smooth transition for hover effects
-            "transform": "translateY(0)",   // For hover animation
-            ":hover": {
-                "backgroundColor": "#669EBA",
-                "transform": "translateY(-2px)", // Slight lift effect on hover
-                "boxShadow": "rgba(46, 47, 47, 0.4) 0 6px 12px 0, inset 0 1px 2px rgba(255,255,255,0.4)" // Enhanced hover shadow
-            },
-            ":active": {
-                "transform": "translateY(1px)", // Press effect
-                "boxShadow": "rgba(46, 47, 47, 0.2) 0 2px 4px 0, inset 0 1px 1px rgba(255,255,255,0.2)"
-            }
+    const isDrawer = currentUser?.id === gameStatus.currentDrawer;
+    const drawer = participants.find((p) => p.id === gameStatus.currentDrawer);
+    const rankings = [...participants].sort((a, b) =>
+        (gameStatus.playerScores?.[b.id] || 0) - (gameStatus.playerScores?.[a.id] || 0)
+    );
 
-        },
-            participantSection: {
-                backgroundColor: "rgba(255, 255, 255, 0.7)",
-                padding: "20px",
-                borderRadius: "12px",
-                marginBottom: "20px",
-                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
-                transition: "all 0.3s ease",
-            },
-
-            participantList: {
-                padding: "0",
-                margin: "15px 0",
-                listStyle: "none",
-            },
-
-            participantItem: {
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                backgroundColor: "rgba(255, 255, 255, 0.8)",
-                padding: "12px 20px",
-                marginBottom: "12px",
-                borderRadius: "10px",
-                border: "1px solid rgba(129, 191, 218, 0.3)", // Subtle border using your button color
-                boxShadow: "0 2px 6px rgba(0, 0, 0, 0.05)",
-                transition: "all 0.2s ease",
-            },
-
-            participantName: {
-                flex: 1,
-                textAlign: "center",
-                fontSize: "16px",
-                fontWeight: "500",
-                color: "rgba(46, 47, 47, 0.8)", // Matching your button text color
-            },
-
-            ownerCrown: {
-                marginLeft: "8px",
-                fontSize: "18px",
-                filter: "drop-shadow(0 2px 2px rgba(0, 0, 0, 0.1))",
-            },
-
-            sectionTitle: {
-                fontWeight: "600",
-                color: "#2C3E50",
-                textAlign: "center",
-                marginBottom: "20px",
-                position: "relative",
-                paddingBottom: "10px",
-            },
-
-
-
-
-    };
-
-        return (
-            <div style={styles.container}>
-
-                {!gameStatus.isGameActive && (
-                    <div style={styles.participantSection}>
-                        <h3 style={styles.sectionTitle}>
-                            Participants
-                            <div style={styles.sectionTitleUnderline}></div>
-                        </h3>
-
-                        <ul style={styles.participantList}>
-                            {participants.map((p) => (
-                                <li key={p.id} style={styles.participantItem}>
-                        <span style={styles.participantName}>
-                            {p.name}
-                            {p.isOwner && (
-                                <span style={styles.ownerCrown}>👑</span>
-                            )}
-                        </span>
-
-                                    {isRoomOwner && !p.isOwner && (
-                                        <button
-                                            onClick={() => removeParticipant(p.id)}
-                                            className="colorfulButtons">
-                                            Remove
-                                        </button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
+    return (
+        <div className="classic-round">
+            {!gameStatus.isGameActive ? (
+                <>
+                    <div className="classic-round__heading">
+                        <span className="eyebrow">READY TO PLAY?</span>
+                        <h2>Players <span>{participants.length}/{gameSettings.maxPlayers || 4}</span></h2>
                     </div>
-                )}
-                {gameStatus.isGameActive && (
-                    <div>
-                        <h2 style={styles.title}>
-                            Round {gameStatus.currentRound} of {gameSettings.rounds}
-                        </h2>
-                        <p>
-                            Current Drawer:{" "}
-                            {participants.find((p) => p.id === gameStatus.currentDrawer)?.name}
-                        </p>
-
-                        {currentUser?.id === gameStatus.currentDrawer &&
-                            gameStatus.wordSelectionTime > 0 && (
-                                <div style={styles.section}>
-                                    <h3>
-                                        Choose a word to draw! ({gameStatus.wordSelectionTime} seconds
-                                        left)
-                                    </h3>
-                                    <div>
-                                        {gameStatus.availableWords.map((word, index) => (
-                                            <button
-                                                key={index}
-                                                style={styles.button}
-                                                onClick={() => selectWord(word)}
-                                            >
-                                                {word}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                        {gameStatus.wordSelectionTime === 0 && (
-                            <div style={styles.section}>
-                                {currentUser?.id === gameStatus.currentDrawer ? (
-                                    <h3>You are drawing: {gameStatus.selectedWord}</h3>
-                                ) : (
-                                    <div>
-                                        <h3>
-                                            Word to guess:{" "}
-                                            {getMaskedWord(
-                                                gameStatus.selectedWord,
-                                                gameStatus.revealedHints
-                                            )}
-                                        </h3>
-                                        <p>
-                                            Hints remaining:{" "}
-                                            {Math.max(
-                                                0,
-                                                (gameSettings.hints || 0) -
-                                                (gameStatus.revealedHints?.length || 0)
-                                            )}
-                                        </p>
-                                    </div>
-                                )}
-                                <p>Time Remaining: {gameStatus.timeRemaining} seconds</p>
-                            </div>
+                    <ol className="classic-round__players">
+                        {participants.map((p, index) => (
+                            <li key={p.id}>
+                                <span className="classic-round__avatar">{(p.name || '?').slice(0, 1).toUpperCase()}</span>
+                                <span className="classic-round__player-name">{p.name}{p.isOwner && <Crown size={16} aria-label="방장" />}</span>
+                                <span className="classic-round__number">{String(index + 1).padStart(2, '0')}</span>
+                                {isRoomOwner && !p.isOwner && <button className="classic-round__remove" onClick={() => removeParticipant(p.id)}>Remove</button>}
+                            </li>
+                        ))}
+                    </ol>
+                    {isRoomOwner ? <button onClick={startGame} className="game-button game-button--coral classic-round__start"><Sparkles size={20} /> Start game</button> : <p className="classic-round__hint">The host will start when everyone is in.</p>}
+                </>
+            ) : (
+                <>
+                    <div className="classic-round__heading">
+                        <span className="eyebrow">NOW PLAYING</span>
+                        <h2>Round {gameStatus.currentRound}<span> / {gameSettings.rounds}</span></h2>
+                    </div>
+                    <div className="classic-round__live">
+                        <span className="classic-round__drawer">Drawing <strong>{drawer?.name || 'Choosing'}</strong></span>
+                        {gameStatus.wordSelectionTime === 0 ? (
+                            <>
+                                <span className="classic-round__word">{isDrawer ? `Your word: ${gameStatus.selectedWord}` : getMaskedWord(gameStatus.selectedWord, gameStatus.revealedHints)}</span>
+                                {!isDrawer && <small>Hints left {Math.max(0, (gameSettings.hints || 0) - (gameStatus.revealedHints?.length || 0))}</small>}
+                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.timeRemaining}<small>sec</small></span>
+                            </>
+                        ) : (
+                            <>
+                                <span className="classic-round__word">{isDrawer ? 'Pick a word!' : 'Choosing a word'}</span>
+                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.wordSelectionTime}<small>sec</small></span>
+                            </>
                         )}
-
-                        <div style={styles.section}>
-                            <h4>Drawing Order:</h4>
-                            <ul>
-                                {participants.map((p) => (
-                                    <li
-                                        key={p.id}
-                                        style={{
-                                            ...styles.listItem,
-                                            ...(gameStatus.completedDrawers.includes(p.id)
-                                                ? styles.lineThrough
-                                                : {}),
-                                            ...(p.id === gameStatus.currentDrawer ? styles.bold : {}),
-                                        }}
-                                    >
-                                        {p.name}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                        <div style={styles.section}>
-                            <h3 style={styles.scoreboardTitle}>Scoreboard</h3>
-                            <TransitionGroup component="ul" style={styles.listContainer}>
-                                {[...participants]
-                                    .sort((a, b) => (gameStatus.playerScores[b.id] || 0) - (gameStatus.playerScores[a.id] || 0))
-                                    .map((p, index) => (
-                                        <CSSTransition
-                                            key={p.id}
-                                            timeout={500}
-                                            classNames="score-item"
-                                        >
-                                            <li
-                                                style={{
-                                                    ...styles.scoreItem,
-                                                    transform: `translateY(${index * 100}%)`
-                                                }}
-                                            >
-                                                <span>{p.name}</span>
-                                                <span>{gameStatus.playerScores[p.id] || 0} points</span>
-                                            </li>
-                                        </CSSTransition>
-                                    ))}
-                            </TransitionGroup>
-                        </div>
-
-                        <style jsx>{`
-                            .score-item-enter {
-                                opacity: 0;
-                                transform: translateY(-20px);
-                            }
-
-                            .score-item-enter-active {
-                                opacity: 1;
-                                transform: translateY(0);
-                                transition: all 500ms ease;
-                            }
-
-                            .score-item-exit {
-                                opacity: 1;
-                            }
-
-                            .score-item-exit-active {
-                                opacity: 0;
-                                transform: translateY(20px);
-                                transition: all 500ms ease;
-                            }
-                        `}</style>
-
-
                     </div>
-                )}
-
-                {isRoomOwner && !gameStatus.isGameActive && (
-                    <button onClick={startGame} className="colorfulButtons">
-                        Start Game
-                    </button>
-                )}
-
-            </div>
-        );
+                    {isDrawer && gameStatus.wordSelectionTime > 0 && <div className="classic-round__choices">
+                        {(gameStatus.availableWords || []).map((word, index) => <button key={`${word}-${index}`} onClick={() => selectWord(word)}>{word}</button>)}
+                    </div>}
+                    <div className="classic-round__score-heading"><span className="eyebrow">SCOREBOARD</span><strong>POINTS</strong></div>
+                    <ol className="classic-round__scores">
+                        {rankings.map((p, index) => <li key={p.id} className={p.id === gameStatus.currentDrawer ? 'is-drawer' : ''}>
+                            <span className="classic-round__rank">{index + 1}</span><span>{p.name}</span><strong>{gameStatus.playerScores?.[p.id] || 0}</strong>
+                        </li>)}
+                    </ol>
+                    <div className="classic-round__order"><span className="eyebrow">DRAWING ORDER</span><p>{participants.map((p) => <span key={p.id} className={gameStatus.completedDrawers?.includes(p.id) ? 'is-done' : p.id === gameStatus.currentDrawer ? 'is-current' : ''}>{p.name}</span>)}</p></div>
+                </>
+            )}
+        </div>
+    );
 };
 
 export default GameRound;

@@ -91,7 +91,7 @@ function ChatBox({ roomId, currentUser, gameSettings, gameStatus }) {
         } catch (error) {
             console.error("Error sending message:", error);
         }
-    }, [newMessage, currentUser, roomId, gameSettings]);
+    }, [newMessage, currentUser, roomId, gameSettings, gameStatus]);
 
 
     return (

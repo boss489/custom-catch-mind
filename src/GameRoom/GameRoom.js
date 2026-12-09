@@ -16,6 +16,8 @@ import QRCodeComponent from "../QRComponent/QRCodeComponent";
 import GameSettings from "../GameSettings/GameSettings";
 import GameRound from "../GameRound/GameRound";
 import Whiteboard from "../Whiteboard/Whiteboard";
+import BrandMark from "../BrandMark";
+import { Copy, DoorOpen, Users } from "lucide-react";
 import "./GameRoom.css";
 
 function GameRoom() {
@@ -44,9 +46,6 @@ function GameRoom() {
         guessedPlayers: [], // New
         playerScores: participants.reduce((acc, p) => ({ ...acc, [p.id]: 0 }), {}) // New
     });
-
-    const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
-
 
     // Function to join the room
     const joinRoom = useCallback(async (user) => {
@@ -341,21 +340,32 @@ function GameRoom() {
 
     // Render the room UI
     if (!isRoomActive) {
-        return <div>Room is no longer active. Redirecting...</div>;
+        return <div className="classic-room"><p>Leaving room…</p></div>;
     }
 
     return (
-        <div className="container">
-            <div className="title">
-                <h1 unselectable="on">Guess It</h1>
-            </div>
+        <div className="classic-room">
+            <header className="classic-room__header">
+                <BrandMark small />
+                <span className="classic-room__mode"><Users size={18} /> CLASSIC</span>
+                <span className="classic-room__code">ROOM <strong>{roomId}</strong></span>
+                <button className="classic-room__share" onClick={handleInviteLink}><Copy size={18} /> {copyStatus === 'Copied!' ? 'Copied!' : 'Copy invite'}</button>
+            </header>
 
-            <div className="roomId">
-                <h3>Room ID: {roomId}</h3>
-            </div>
-
-            <div className="main">
-                <aside className="left-column">
+            <main className="classic-room__stage">
+                <section className="classic-room__canvas">
+                    <div className="classic-room__canvas-heading"><span className="eyebrow">DRAWING STAGE</span><span>Watch the drawing. Guess the word.</span></div>
+                    {gameStatus.isGameActive && gameStatus.wordSelectionTime === 0 ? (
+                        <Whiteboard
+                            roomId={roomId}
+                            currentDrawer={gameStatus.currentDrawer}
+                            currentUser={currentUser}
+                            guessedPlayers={gameStatus.guessedPlayers}
+                            participants={participants}
+                        />
+                    ) : <div className="classic-room__waiting">{gameStatus.isGameActive ? 'Choosing a word' : 'Waiting for players'}<span className="classic-room__waiting-dots">...</span></div>}
+                </section>
+                <aside className="classic-room__side">
                     {!gameStatus.isGameActive && (
                         <GameSettings
                             roomId={roomId}
@@ -374,20 +384,8 @@ function GameRoom() {
                         removeParticipant={removeParticipant}
                     />
                 </aside>
-
-                <section className="center-column">
-                    {gameStatus.wordSelectionTime === 0 && (
-                        <Whiteboard
-                            roomId={roomId}
-                            currentDrawer={gameStatus.currentDrawer}
-                            currentUser={currentUser}
-                            guessedPlayers={gameStatus.guessedPlayers}
-                            participants={participants}
-                        />
-                    )}
-                </section>
-
-                <aside className="right-column">
+                <aside className="classic-room__chat">
+                    <div className="classic-room__chat-heading"><span className="eyebrow">LIVE CHAT</span><span>Make your guess</span></div>
                     {currentUser && (
                         <ChatBox
                             roomId={roomId}
@@ -397,18 +395,11 @@ function GameRoom() {
                         />
                     )}
                 </aside>
-            </div>
+            </main>
 
-            <footer className="footer">
-                <button className="colorfulButtons" onClick={handleManualLeave}>
-                    Leave Room
-                </button>
-                <button className="colorfulButtons" onClick={handleInviteLink}>
-                    {copyStatus}
-                </button>
-                <div className="qr-code-container">
-                    <QRCodeComponent roomId={roomId}/>
-                </div>
+            <footer className="classic-room__footer">
+                <button className="classic-room__leave" onClick={handleManualLeave}><DoorOpen size={17} /> Leave room</button>
+                <div className="classic-room__qr"><QRCodeComponent roomId={roomId}/></div>
             </footer>
         </div>
     );

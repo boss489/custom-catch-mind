@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { db } from "../firebaseConfig";
 import { setDoc, getDoc, doc, updateDoc } from "firebase/firestore";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, onAuthStateChanged, setPersistence, updateProfile, browserLocalPersistence} from "firebase/auth";
+import { ArrowRight, ArrowUpRight, PencilLine, Users } from 'lucide-react';
+import BrandMark from '../BrandMark';
 import './MainPage.css';
 
 const auth = getAuth();
@@ -310,95 +312,43 @@ function MainPage() {
     };
 
     return (
-        <div className="bigContainer">
-            <div className="title">
-                <h1 unselectable="on">Guess It</h1>
+        <main className="landing">
+            <header className="landing-topbar">
+                <span className="landing-tag"><span className="landing-live-dot" /> THE DRAWING PARTY GAME</span>
+                <span className="landing-topnote">DRAW FAST · GUESS FASTER</span>
+            </header>
+            <div className="landing-grid">
+                <section className="landing-hero" aria-labelledby="landing-title">
+                    <p className="eyebrow landing-issue">A LITTLE CHAOS. A LOT OF LAUGHS.</p>
+                    <h1 id="landing-title"><BrandMark /></h1>
+                    <p className="landing-lede">One drawing. A room full of wild guesses. Make your mark and let the game begin.</p>
+                    <svg className="landing-doodle" viewBox="0 0 520 220" fill="none" aria-hidden="true">
+                        <path d="M16 173C73 39 178 43 199 116c11 41-39 58-42 27-4-36 111-82 174-56 55 23 67 77 166-16" stroke="#ffd64e" strokeWidth="22" strokeLinecap="round" />
+                        <path d="M35 123c36-21 59-12 73 8M361 52l19-31m12 35 34-13M447 169l20 17m-3-37 31-6" stroke="#49c9a6" strokeWidth="10" strokeLinecap="round" />
+                        <circle cx="259" cy="46" r="16" fill="#f36b4d" /><path d="m258 27 5 38m-22-21 37 7" stroke="#172a35" strokeWidth="5" strokeLinecap="round" />
+                    </svg>
+                    <div className="landing-rules"><span>01 DRAW</span><span>02 GUESS</span><span>03 GO WILD</span></div>
+                </section>
+                <section className="landing-console" aria-label="Choose a game">
+                    <div className="landing-console-top"><span>GAME MODES</span><span>PLAY ANYWHERE</span></div>
+                    <div className="landing-feature">
+                        <div className="landing-feature-icon"><PencilLine size={34} strokeWidth={2.5} /></div>
+                        <p className="eyebrow">THE MAIN EVENT</p>
+                        <h2>Team Speed<br />Quiz</h2>
+                        <p>Race the clock together. Every team gets its own canvas, clues, and comeback moment.</p>
+                        <button className="game-button game-button--coral landing-primary" onClick={() => navigate('/team')}>Play team mode <ArrowRight size={22} /></button>
+                    </div>
+                    <div className="landing-classic">
+                        <div><span className="eyebrow">OR PLAY THE ORIGINAL</span><h3>Classic Guess It</h3><p>One room. One artist. Everyone guesses.</p></div>
+                        {!user ? <div className="landing-auth">
+                            {isGuestNameInputVisible ? <div className="landing-guest"><label>Your nickname<input type="text" placeholder="What should we call you?" value={guestName} onChange={e => setGuestName(e.target.value)} /></label><button className="game-button game-button--mint" onClick={handleGuestNameSubmit}>Continue <ArrowRight size={18} /></button></div> : <button className="landing-text-button" onClick={handleGuest}>Play as guest <ArrowUpRight size={18} /></button>}
+                            <details className="landing-account"><summary>Have an account? Sign in</summary><div className="landing-account-fields">{isNameInputVisible && <input type="text" placeholder="Name" aria-label="Name" value={name} onChange={e => setName(e.target.value)} />}<input type="email" placeholder="Email" aria-label="Email" value={email} onChange={e => setEmail(e.target.value)} /><input type="password" placeholder="Password" aria-label="Password" value={password} onChange={e => setPassword(e.target.value)} /><div><button onClick={() => handleAuth(false)}>Log in</button><button onClick={() => { !isNameInputVisible ? setIsNameInputVisible(true) : handleAuth(true) }}>Sign up</button></div></div></details>
+                        </div> : <div className="landing-classic-actions"><span className="landing-signed-in"><Users size={17} /> {user.name}</span><button className="landing-text-button" onClick={hostGame}>Host game <ArrowUpRight size={18} /></button><button className="landing-text-button" onClick={() => setIsInputVisible(true)}>Join game <ArrowUpRight size={18} /></button>{isInputVisible && <div className="landing-code"><input type="text" placeholder="Room code" aria-label="Classic room code" value={roomId} onChange={e => setRoomId(e.target.value)} /><button onClick={joinGame} aria-label="Enter room"><ArrowRight size={19} /></button></div>}</div>}
+                    </div>
+                </section>
             </div>
-            <p unselectable="on">A free online multiplayer drawing and guessing game</p>
-            <button className="colorfulButtons" onClick={() => navigate('/team')}>Team Speed Quiz</button>
-
-            <div className="authentication">
-                {!user && (
-                    <div>
-                        <div className="singInUpContainer">
-                            <div className="formInputs">
-                                {isNameInputVisible && (
-                                    <input
-                                        type="text"
-                                        placeholder="Name"
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                    />
-                                )}
-                                <input
-                                    type="email"
-                                    placeholder="Email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                />
-                                <input
-                                    type="password"
-                                    placeholder="Password"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                />
-                            </div>
-                            <div className="formButtons">
-                                <button className="colorfulButtons" onClick={() => handleAuth(false)}>Login</button>
-                                <button className="colorfulButtons" onClick={() => { !isNameInputVisible ? setIsNameInputVisible(true) : handleAuth(true)}}>Sign Up</button>
-                            </div>
-                        </div>
-                        <button  className="colorfulButtons" onClick={handleGuest} style={{width:170, margin: 20}}>
-                            Continue as Guest
-                        </button>
-                    </div>
-                )}
-
-                {isGuestNameInputVisible && !user && (
-                    <div className="guestAuthentication">
-                        <h3>Please enter a name:</h3>
-                        <div>
-                            <input
-                                type="text"
-                                placeholder="Guest Name"
-                                value={guestName}
-                                onChange={(e) => setGuestName(e.target.value)}
-                            />
-                        </div>
-                        <div>
-                            <button className="colorfulButtons" onClick={handleGuestNameSubmit}>Submit</button>
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            {user && (
-                <div className="hostJoinGame">
-                    <div className="hostJoinButtons">
-                    <button style={{ marginRight: "50px" }} className="colorfulButtons" onClick={hostGame}>Host Game</button>
-                        <button
-                            onClick={() => setIsInputVisible(true)}
-                            disabled={isInputVisible}
-                            className="colorfulButtons"
-                        >
-                            Join Game
-                        </button>
-                    </div>
-                    {isInputVisible && (
-                        <div className="enterRoomContainer">
-                            <input
-                                type="text"
-                                placeholder="Enter room code..."
-                                value={roomId}
-                                onChange={(e) => setRoomId(e.target.value)}
-                                style={{ border:0 }}
-                            />
-                            <button onClick={joinGame} style={{ padding:0, border:0 }}><img width="35" height="35"  src="https://img.icons8.com/ios-filled/50/search--v1.png"  alt="search--v1"/></button>
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+            <footer className="landing-footer"><span>PASS THE PEN. STEAL THE SHOW.</span><span>GUESS IT · PARTY EDITION</span></footer>
+        </main>
     );
 }
 

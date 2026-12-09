@@ -57,7 +57,7 @@ exports.createTeamRoom = onCall(async request => {
     try {
       await db.runTransaction(async tx => {
         if ((await tx.get(ref)).exists) fail('already-exists', 'Code collision.');
-        tx.create(ref, { ownerUid: uid, participants: { [uid]: { name, teamId: null } }, settings: { ...defaults, teamCount },
+        tx.create(ref, { ownerUid: uid, participants: { [uid]: { name, teamId: null, ready: false } }, settings: { ...defaults, teamCount },
           status: 'lobby', round: 0, startedAt: null, endedAt: null, roundStartedAt: null, roundEndsAt: null,
           teamScores: Object.fromEntries(teamIds.map(teamId => [teamId, 0])),
           rankings: teamIds,
@@ -88,7 +88,7 @@ exports.joinTeamRoom = onCall(async request => {
       .filter(item => item.count < room.settings.teamSize).sort((a, b) => a.count - b.count || a.i - b.i)[0]?.i;
     if (index === undefined) fail('resource-exhausted', 'Room is full.');
     const teamId = `team${index + 1}`;
-    tx.update(ref, { [`participants.${uid}`]: { name, teamId } });
+    tx.update(ref, { [`participants.${uid}`]: { name, teamId, ready: false } });
     tx.update(refs[index], { members: admin.firestore.FieldValue.arrayUnion(uid) });
   });
   return { ok: true };
@@ -111,6 +111,21 @@ exports.assignTeamMember = onCall(async request => {
     tx.update(oldRef, { members: oldTeam.data().members.filter(member => member !== uid) });
     tx.update(newRef, { members: admin.firestore.FieldValue.arrayUnion(uid) });
     tx.update(ref, { [`participants.${uid}.teamId`]: target });
+  });
+  return { ok: true };
+});
+
+exports.setTeamReady = onCall(async request => {
+  const uid = requireAuth(request), id = checkRoomId(request.data?.roomId);
+  const ready = request.data?.ready;
+  if (typeof ready !== 'boolean') fail('invalid-argument', 'Invalid ready state.');
+  await db.runTransaction(async tx => {
+    const ref = roomRef(id), snap = await tx.get(ref);
+    if (!snap.exists) fail('not-found', 'Room not found.');
+    const room = snap.data();
+    if (room.status !== 'lobby') fail('failed-precondition', 'Game has started.');
+    if (!room.participants?.[uid]?.teamId) fail('permission-denied', 'Join a team first.');
+    tx.update(ref, { [`participants.${uid}.ready`]: ready });
   });
   return { ok: true };
 });
