@@ -28,7 +28,7 @@ function GameRoom() {
     const [isRoomActive, setIsRoomActive] = useState(true);
     const [isUserJoined, setIsUserJoined] = useState(false);
     const [isRoomOwner, setIsRoomOwner] = useState(false);
-    const [copyStatus, setCopyStatus] = useState('Invite Link');
+    const [copyStatus, setCopyStatus] = useState('초대 링크');
     const [gameSettings, setGameSettings] = useState({ maxPlayers: 4, drawTime: 90, rounds: 3, wordCount: 3, hints: 2, customWords: '' });
     const auth = getAuth();
 
@@ -60,7 +60,7 @@ function GameRoom() {
 
                 // Check if game is currently active
                 if (roomData.gameStatus?.isGameActive) {
-                    alert("Game is currently in progress. Cannot join right now.");
+                    alert("게임이 진행 중이라 지금은 입장할 수 없습니다.");
                     navigate("/");
                     return;
                 }
@@ -68,7 +68,7 @@ function GameRoom() {
                 // Check if room has reached max players
                 const maxPlayers = roomData.gameSettings?.maxPlayers || 4;
                 if (roomData.participants.length >= maxPlayers) {
-                    alert("Room is full. Cannot join.");
+                    alert("방이 가득 찼습니다.");
                     navigate("/");
                     return;
                 }
@@ -95,7 +95,7 @@ function GameRoom() {
                 // Add a system message to the chat
                 const messagesRef = collection(db, "rooms", roomId, "messages");
                 await addDoc(messagesRef, {
-                    text: `${user.name} has joined the room.`,
+                    text: `${user.name}님이 방에 입장했습니다.`,
                     sender: {id: "system", name: "System"},
                     timestamp: new Date()
                 });
@@ -103,12 +103,12 @@ function GameRoom() {
                 setIsUserJoined(true);
             } else {
                 // Room doesn't exist
-                alert("Room not found");
+                alert("방을 찾을 수 없습니다.");
                 navigate("/");
             }
         } catch (error) {
             console.error("Error joining room:", error);
-            alert("Failed to join room");
+            alert("방에 입장하지 못했습니다.");
             navigate("/");
         }
     }, [roomId, navigate, isUserJoined]);
@@ -192,7 +192,7 @@ function GameRoom() {
         return () => unsubscribe();
     }, [auth, joinRoom]);
 
-    // Leave room function
+    // 방 나가기 function
     const leaveRoom = useCallback(async () => {
         if (!currentUser || !roomId) return;
 
@@ -211,7 +211,7 @@ function GameRoom() {
                 // Announce in the chat that the user left
                 const messagesRef = collection(db, "rooms", roomId, "messages");
                 await addDoc(messagesRef, {
-                    text: `${currentUser.name} has left the room.`,
+                    text: `${currentUser.name}님이 방에서 나갔습니다.`,
                     sender: {
                         id: "system",
                         name: "System"
@@ -274,22 +274,22 @@ function GameRoom() {
         navigator.clipboard.writeText(inviteLink)
             .then(() => {
                 // Update button text to show successful copy
-                setCopyStatus('Copied!');
+                setCopyStatus('복사 완료!');
 
                 // Reset button text after 2 seconds
                 setTimeout(() => {
-                    setCopyStatus('Invite Link');
+                    setCopyStatus('초대 링크');
                 }, 2000);
             })
             .catch(err => {
                 console.error('Failed to copy: ', err);
-                alert('Failed to copy invite link');
+                alert('초대 링크를 복사하지 못했습니다.');
             });
     }, [roomId]);
 
     const removeParticipant = async (participantId) => {
         if (!isRoomOwner || !roomId) {
-            alert("Only the room owner can remove participants.");
+            alert("방장만 참가자를 내보낼 수 있습니다.");
             return;
         }
 
@@ -314,14 +314,14 @@ function GameRoom() {
                 );
                 const messagesRef = collection(db, "rooms", roomId, "messages");
                 await addDoc(messagesRef, {
-                    text: `${removedParticipant.name} has been removed from the room by ${roomData.ownerName}.`,
+                    text: `${roomData.ownerName}님이 ${removedParticipant.name}님을 방에서 내보냈습니다.`,
                     sender: { id: "system", name: "System" },
                     timestamp: new Date(),
                 });
             }
         } catch (error) {
             console.error("Error removing participant:", error);
-            alert("Failed to remove participant.");
+            alert("참가자를 내보내지 못했습니다.");
         }
     };
 
@@ -340,21 +340,21 @@ function GameRoom() {
 
     // Render the room UI
     if (!isRoomActive) {
-        return <div className="classic-room"><p>Leaving room…</p></div>;
+        return <div className="classic-room"><p>방에서 나가는 중…</p></div>;
     }
 
     return (
         <div className="classic-room">
             <header className="classic-room__header">
                 <BrandMark small />
-                <span className="classic-room__mode"><Users size={18} /> CLASSIC</span>
-                <span className="classic-room__code">ROOM <strong>{roomId}</strong></span>
-                <button className="classic-room__share" onClick={handleInviteLink}><Copy size={18} /> {copyStatus === 'Copied!' ? 'Copied!' : 'Copy invite'}</button>
+                <span className="classic-room__mode"><Users size={18} /> 개인전</span>
+                <span className="classic-room__code">방 코드 <strong>{roomId}</strong></span>
+                <button className="classic-room__share" onClick={handleInviteLink}><Copy size={18} /> {copyStatus === '복사 완료!' ? '복사 완료!' : '초대 링크 복사'}</button>
             </header>
 
             <main className="classic-room__stage">
                 <section className="classic-room__canvas">
-                    <div className="classic-room__canvas-heading"><span className="eyebrow">DRAWING STAGE</span><span>Watch the drawing. Guess the word.</span></div>
+                    <div className="classic-room__canvas-heading"><span className="eyebrow">그림판</span><span>그림을 보고 정답을 맞혀 보세요.</span></div>
                     {gameStatus.isGameActive && gameStatus.wordSelectionTime === 0 ? (
                         <Whiteboard
                             roomId={roomId}
@@ -363,7 +363,7 @@ function GameRoom() {
                             guessedPlayers={gameStatus.guessedPlayers}
                             participants={participants}
                         />
-                    ) : <div className="classic-room__waiting">{gameStatus.isGameActive ? 'Choosing a word' : 'Waiting for players'}<span className="classic-room__waiting-dots">...</span></div>}
+                    ) : <div className="classic-room__waiting">{gameStatus.isGameActive ? '제시어를 고르는 중' : '참가자를 기다리는 중'}<span className="classic-room__waiting-dots">...</span></div>}
                 </section>
                 <aside className="classic-room__side">
                     {!gameStatus.isGameActive && (
@@ -385,7 +385,7 @@ function GameRoom() {
                     />
                 </aside>
                 <aside className="classic-room__chat">
-                    <div className="classic-room__chat-heading"><span className="eyebrow">LIVE CHAT</span><span>Make your guess</span></div>
+                    <div className="classic-room__chat-heading"><span className="eyebrow">실시간 채팅</span><span>정답을 입력해 보세요</span></div>
                     {currentUser && (
                         <ChatBox
                             roomId={roomId}
@@ -398,7 +398,7 @@ function GameRoom() {
             </main>
 
             <footer className="classic-room__footer">
-                <button className="classic-room__leave" onClick={handleManualLeave}><DoorOpen size={17} /> Leave room</button>
+                <button className="classic-room__leave" onClick={handleManualLeave}><DoorOpen size={17} /> 방 나가기</button>
                 <div className="classic-room__qr"><QRCodeComponent roomId={roomId}/></div>
             </footer>
         </div>

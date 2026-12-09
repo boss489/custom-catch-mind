@@ -74,11 +74,11 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
 
     return (
         <div className="game-settings">
-            <h3>Game Configuration</h3>
+            <h3>게임 설정</h3>
 
             {/* Max Players */}
             <div>
-                <label>Max Players:</label>
+                <label>최대 참가자</label>
                 {renderDropdown(
                     settings.maxPlayers,
                     Array.from({length: 19}, (_, i) => i + 2),
@@ -88,7 +88,7 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
 
             {/* Draw Time */}
             <div>
-                <label>Draw Time (seconds):</label>
+                <label>그리기 시간(초)</label>
                 {renderDropdown(
                     settings.drawTime,
                     [10, 30, 45, 60, 75, 90, 120, 150, 180],
@@ -98,7 +98,7 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
 
             {/* Rounds */}
             <div>
-                <label>Number of Rounds:</label>
+                <label>라운드 수</label>
                 {renderDropdown(
                     settings.rounds,
                     Array.from({length: 9}, (_, i) => i + 2),
@@ -108,7 +108,7 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
 
             {/* Word Count */}
             <div>
-                <label>Word Count:</label>
+                <label>제시어 선택지</label>
                 {renderDropdown(
                     settings.wordCount,
                     Array.from({length: 5}, (_, i) => i + 2),
@@ -118,7 +118,7 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
 
             {/* Hints */}
             <div>
-                <label>Number of Hints:</label>
+                <label>힌트 수</label>
                 {renderDropdown(
                     settings.hints,
                     Array.from({length: 6}, (_, i) => i),
@@ -128,16 +128,16 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
 
             {/* Custom Words */}
             <div>
-                <label>Custom Words (comma-separated):</label>
+                <label>직접 입력한 제시어(쉼표로 구분)</label>
                 {isRoomOwner ? (
                     <textarea
                         value={settings.customWords}
                         onChange={(e) => handleSettingChange('customWords', e.target.value)}
-                        placeholder="Enter custom words, separated by commas"
+                        placeholder="제시어를 쉼표로 구분해 입력해 주세요"
                         disabled={isGameActive}
                     />
                 ) : (
-                    <p>{settings.customWords || 'No custom words'}</p>
+                    <p>{settings.customWords || '직접 입력한 제시어 없음'}</p>
                 )}
             </div>
         </div>

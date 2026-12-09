@@ -15,15 +15,15 @@ function QRCodeComponent({ roomId}) {
                         onClick={() => setShowQRCode(false)}
                         className="qr-code-modal-close-btn"
                     >
-                        Close
+                        닫기
                     </button>
-                    <h3>Scan to Join Room</h3>
+                    <h3>QR 코드로 방 참가하기</h3>
                     <QRCodeSVG
                         value={inviteLink}
                         size={256}
                         level={'H'}
                     />
-                    <p>Scan this QR code to join the room</p>
+                    <p>휴대폰 카메라로 스캔해 방에 참가하세요</p>
                 </div>
             </div>
         );
@@ -32,10 +32,10 @@ function QRCodeComponent({ roomId}) {
     return (
         <div>
             <button onClick={() => setShowQRCode(true)} className="qr-code-btn colorfulButtons">
-                QR Code
+                QR 코드
             </button>
 
-            {/* QR Code Modal */}
+            {/* QR 코드 Modal */}
             {showQRCode && <QRCodeModal />}
         </div>
     );

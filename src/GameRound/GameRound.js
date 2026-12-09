@@ -94,7 +94,7 @@ const GameRound = ({
                         revealedHints: [],
                         nextHintTime: null
                     };
-                    message = "Game Over!";
+                    message = "게임이 종료됐습니다!";
                 } else {
                     const firstDrawer = participants[0];
                     const selectedWords = getRandomWords(words, gameSettings.wordCount);
@@ -112,7 +112,7 @@ const GameRound = ({
                         revealedHints: [],
                         nextHintTime: null
                     };
-                    message = `Round ${newRound} begins! ${firstDrawer?.name || 'Next player'} is now choosing a word!`;
+                    message = `${newRound}라운드 시작! ${firstDrawer?.name || '다음 참가자'}님이 제시어를 고르고 있습니다.`;
                 }
             } else {
                 const remainingDrawers = participants.filter(
@@ -133,13 +133,13 @@ const GameRound = ({
                     revealedHints: [],
                     nextHintTime: null
                 };
-                message = `${nextDrawer?.name || 'Next player'} is now choosing a word!`;
+                message = `${nextDrawer?.name || '다음 참가자'}님이 제시어를 고르고 있습니다.`;
             }
 
             await updateGameStatus(updatedGameStatus);
 
             const finalMessage = reason === 'all_guessed'
-                ? `Everyone has guessed correctly! ${message}`
+                ? `모두 정답을 맞혔습니다! ${message}`
                 : message;
 
             await addSystemMessage(finalMessage);
@@ -172,7 +172,7 @@ const GameRound = ({
 
             const messagesRef = collection(db, "rooms", roomId, "messages");
             await addDoc(messagesRef, {
-                text: `${currentUser.name || 'Player'} has selected a word to draw!`,
+                text: `${currentUser.name || '참가자'}님이 제시어를 골랐습니다!`,
                 sender: { id: "system", name: "System" },
                 timestamp: new Date()
             });
@@ -313,7 +313,7 @@ const GameRound = ({
 
             const messagesRef = collection(db, "rooms", roomId, "messages");
             await addDoc(messagesRef, {
-                text: `Game is starting! First round begins. ${firstDrawer?.name || 'First player'} is now choosing a word to draw!`,
+                text: `게임 시작! 1라운드에서 ${firstDrawer?.name || '첫 참가자'}님이 제시어를 고르고 있습니다.`,
                 sender: { id: "system", name: "System" },
                 timestamp: new Date()
             });
@@ -343,8 +343,8 @@ const GameRound = ({
             {!gameStatus.isGameActive ? (
                 <>
                     <div className="classic-round__heading">
-                        <span className="eyebrow">READY TO PLAY?</span>
-                        <h2>Players <span>{participants.length}/{gameSettings.maxPlayers || 4}</span></h2>
+                        <span className="eyebrow">게임 준비</span>
+                        <h2>참가자 <span>{participants.length}/{gameSettings.maxPlayers || 4}</span></h2>
                     </div>
                     <ol className="classic-round__players">
                         {participants.map((p, index) => (
@@ -352,43 +352,43 @@ const GameRound = ({
                                 <span className="classic-round__avatar">{(p.name || '?').slice(0, 1).toUpperCase()}</span>
                                 <span className="classic-round__player-name">{p.name}{p.isOwner && <Crown size={16} aria-label="방장" />}</span>
                                 <span className="classic-round__number">{String(index + 1).padStart(2, '0')}</span>
-                                {isRoomOwner && !p.isOwner && <button className="classic-round__remove" onClick={() => removeParticipant(p.id)}>Remove</button>}
+                                {isRoomOwner && !p.isOwner && <button className="classic-round__remove" onClick={() => removeParticipant(p.id)}>내보내기</button>}
                             </li>
                         ))}
                     </ol>
-                    {isRoomOwner ? <button onClick={startGame} className="game-button game-button--coral classic-round__start"><Sparkles size={20} /> Start game</button> : <p className="classic-round__hint">The host will start when everyone is in.</p>}
+                    {isRoomOwner ? <button onClick={startGame} className="game-button game-button--coral classic-round__start"><Sparkles size={20} /> 게임 시작</button> : <p className="classic-round__hint">방장이 게임을 시작할 때까지 기다려 주세요.</p>}
                 </>
             ) : (
                 <>
                     <div className="classic-round__heading">
-                        <span className="eyebrow">NOW PLAYING</span>
-                        <h2>Round {gameStatus.currentRound}<span> / {gameSettings.rounds}</span></h2>
+                        <span className="eyebrow">진행 중</span>
+                        <h2>{gameStatus.currentRound}라운드<span> / {gameSettings.rounds}</span></h2>
                     </div>
                     <div className="classic-round__live">
-                        <span className="classic-round__drawer">Drawing <strong>{drawer?.name || 'Choosing'}</strong></span>
+                        <span className="classic-round__drawer">출제자 <strong>{drawer?.name || '선정 중'}</strong></span>
                         {gameStatus.wordSelectionTime === 0 ? (
                             <>
-                                <span className="classic-round__word">{isDrawer ? `Your word: ${gameStatus.selectedWord}` : getMaskedWord(gameStatus.selectedWord, gameStatus.revealedHints)}</span>
-                                {!isDrawer && <small>Hints left {Math.max(0, (gameSettings.hints || 0) - (gameStatus.revealedHints?.length || 0))}</small>}
-                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.timeRemaining}<small>sec</small></span>
+                                <span className="classic-round__word">{isDrawer ? `제시어: ${gameStatus.selectedWord}` : getMaskedWord(gameStatus.selectedWord, gameStatus.revealedHints)}</span>
+                                {!isDrawer && <small>남은 힌트 {Math.max(0, (gameSettings.hints || 0) - (gameStatus.revealedHints?.length || 0))}</small>}
+                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.timeRemaining}<small>초</small></span>
                             </>
                         ) : (
                             <>
-                                <span className="classic-round__word">{isDrawer ? 'Pick a word!' : 'Choosing a word'}</span>
-                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.wordSelectionTime}<small>sec</small></span>
+                                <span className="classic-round__word">{isDrawer ? '제시어를 골라 주세요!' : '제시어 선택 중'}</span>
+                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.wordSelectionTime}<small>초</small></span>
                             </>
                         )}
                     </div>
                     {isDrawer && gameStatus.wordSelectionTime > 0 && <div className="classic-round__choices">
                         {(gameStatus.availableWords || []).map((word, index) => <button key={`${word}-${index}`} onClick={() => selectWord(word)}>{word}</button>)}
                     </div>}
-                    <div className="classic-round__score-heading"><span className="eyebrow">SCOREBOARD</span><strong>POINTS</strong></div>
+                    <div className="classic-round__score-heading"><span className="eyebrow">점수판</span><strong>점수</strong></div>
                     <ol className="classic-round__scores">
                         {rankings.map((p, index) => <li key={p.id} className={p.id === gameStatus.currentDrawer ? 'is-drawer' : ''}>
                             <span className="classic-round__rank">{index + 1}</span><span>{p.name}</span><strong>{gameStatus.playerScores?.[p.id] || 0}</strong>
                         </li>)}
                     </ol>
-                    <div className="classic-round__order"><span className="eyebrow">DRAWING ORDER</span><p>{participants.map((p) => <span key={p.id} className={gameStatus.completedDrawers?.includes(p.id) ? 'is-done' : p.id === gameStatus.currentDrawer ? 'is-current' : ''}>{p.name}</span>)}</p></div>
+                    <div className="classic-round__order"><span className="eyebrow">출제 순서</span><p>{participants.map((p) => <span key={p.id} className={gameStatus.completedDrawers?.includes(p.id) ? 'is-done' : p.id === gameStatus.currentDrawer ? 'is-current' : ''}>{p.name}</span>)}</p></div>
                 </>
             )}
         </div>

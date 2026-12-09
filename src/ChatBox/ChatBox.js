@@ -71,7 +71,7 @@ function ChatBox({ roomId, currentUser, gameSettings, gameStatus }) {
 
                 // Notify guess
                 await addDoc(messagesRef, {
-                    text: `${currentUser.name} guessed the word! (+${pointsAwarded} points)`,
+                    text: `${currentUser.name}님이 정답을 맞혔습니다! (+${pointsAwarded}점)`,
                     sender: { id: "system", name: "System" },
                     timestamp: new Date()
                 });
@@ -117,14 +117,14 @@ function ChatBox({ roomId, currentUser, gameSettings, gameStatus }) {
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder="Type a message..."
+                    placeholder="정답이나 메시지를 입력하세요"
                     className="message-input"
                 />
                 <button
                     type="submit"
                     className="send-button"
                 >
-                    Send
+                    보내기
                 </button>
             </form>
         </div>

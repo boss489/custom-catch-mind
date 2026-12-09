@@ -191,10 +191,10 @@ useEffect(() => {
             />
 
             {currentUser?.id === currentDrawer && (
-                <div className="drawing-controls" aria-label="Drawing tools">
-                    <div className="drawing-tool-group"><Palette size={19} aria-hidden="true" /><span className="sr-only">Colors</span>{['#172a35', '#f36b4d', '#ffd64e', '#49c9a6', '#79bbdf', '#a55aa6'].map(swatch => <button key={swatch} type="button" className={`drawing-swatch${color === swatch ? ' is-selected' : ''}`} style={{ '--swatch': swatch }} aria-label={`Use color ${swatch}`} aria-pressed={color === swatch} onClick={() => setColor(swatch)} />)}<input type="color" className="drawing-custom-color" aria-label="Choose a custom color" value={color} onChange={e => setColor(e.target.value)} /></div>
-                    <div className="drawing-tool-group drawing-brushes"><PenLine size={19} aria-hidden="true" /><span className="sr-only">Brush size</span>{[3, 7, 14].map(size => <button key={size} type="button" className={`drawing-brush${brushSize === size ? ' is-selected' : ''}`} aria-label={`${size} pixel brush`} aria-pressed={brushSize === size} onClick={() => setBrushSize(size)}><i style={{ width: size + 3, height: size + 3 }} /></button>)}</div>
-                    <button type="button" onClick={clearCanvas} className="drawing-clear"><Trash2 size={20} /><span>Clear</span></button>
+                <div className="drawing-controls" aria-label="그리기 도구">
+                    <div className="drawing-tool-group"><Palette size={19} aria-hidden="true" /><span className="sr-only">색상</span>{['#172a35', '#f36b4d', '#ffd64e', '#49c9a6', '#79bbdf', '#a55aa6'].map(swatch => <button key={swatch} type="button" className={`drawing-swatch${color === swatch ? ' is-selected' : ''}`} style={{ '--swatch': swatch }} aria-label={`${swatch} 색상 사용`} aria-pressed={color === swatch} onClick={() => setColor(swatch)} />)}<input type="color" className="drawing-custom-color" aria-label="직접 색상 선택" value={color} onChange={e => setColor(e.target.value)} /></div>
+                    <div className="drawing-tool-group drawing-brushes"><PenLine size={19} aria-hidden="true" /><span className="sr-only">펜 굵기</span>{[3, 7, 14].map(size => <button key={size} type="button" className={`drawing-brush${brushSize === size ? ' is-selected' : ''}`} aria-label={`${size}픽셀 펜`} aria-pressed={brushSize === size} onClick={() => setBrushSize(size)}><i style={{ width: size + 3, height: size + 3 }} /></button>)}</div>
+                    <button type="button" onClick={clearCanvas} className="drawing-clear"><Trash2 size={20} /><span>지우기</span></button>
                 </div>
             )}
         </div>

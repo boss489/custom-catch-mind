@@ -6,7 +6,7 @@ The original landing page was a list of account and room controls. The classic r
 
 ## Design system
 
-- **Type:** Fredoka for the game logo, large prompts and scores; DM Sans for controls and supporting text.
+- **Type:** Jua for the Korean game logo, large prompts and scores; Noto Sans KR with DM Sans for controls, supporting text and numbers.
 - **Color:** ink `#172a35`, cream `#fff8e9`, coral `#f36b4d`, yellow `#ffd64e`, mint `#49c9a6`. Each team receives one accent color; text remains on high contrast ink or paper surfaces.
 - **Shape:** paper edges, drawing strokes, stamps and flags. Borders and offset shadows mark actions and the main canvas; utility information uses lines and open space.
 - **Motion:** buttons compress on press; players enter with a short pop; score changes bounce; the first three seconds, last ten seconds and final podium receive the larger effects. `prefers-reduced-motion` shortens these effects.

@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
 
-:root{--ink:#172a35;--cream:#fff8e9;--paper:#fffdf7;--coral:#f36b4d;--yellow:#ffd64e;--mint:#49c9a6;--blue:#79bbdf;--line:#c8c6b9;--display:'Fredoka','Trebuchet MS',sans-serif;--body:'DM Sans',Arial,sans-serif;color-scheme:light}
+:root{--ink:#172a35;--cream:#fff8e9;--paper:#fffdf7;--coral:#f36b4d;--yellow:#ffd64e;--mint:#49c9a6;--blue:#79bbdf;--line:#c8c6b9;--display:'Jua','Apple SD Gothic Neo',sans-serif;--body:'DM Sans','Noto Sans KR','Apple SD Gothic Neo',sans-serif;color-scheme:light}
 *{box-sizing:border-box}
 html{min-width:320px}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
