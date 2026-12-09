@@ -139,9 +139,10 @@ exports.renameParticipant = onCall(async request => {
   await db.runTransaction(async tx => {
     const ref = roomRef(id), snap = await tx.get(ref);
     if (!snap.exists) fail('not-found', 'Room not found.');
-    const room = snap.data(); checkHost(room, uid);
+    const room = snap.data();
     if (room.status !== 'lobby') fail('failed-precondition', 'Game has started.');
     if (!room.participants?.[participantUid]) fail('not-found', 'Participant not found.');
+    if (room.ownerUid !== uid && participantUid !== uid) fail('permission-denied', 'Host or participant only.');
     tx.update(ref, { [`participants.${participantUid}.name`]: name });
   });
   return { ok: true };
