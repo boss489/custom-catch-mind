@@ -26,3 +26,5 @@
 @media(max-width:740px){.quiz-entry-intro h1{font-size:clamp(2.9rem,10vw,4rem)}.quiz-finale-title h1{font-size:3rem}}
 .quiz-lane-heading{flex-wrap:wrap}.quiz-lane-heading h2{min-width:0;max-width:100%}.quiz-lane-heading h2 input{width:min(250px,100%);max-width:100%;border:2px dashed var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;padding:4px 7px}.quiz-lane-heading h2 input:focus{background:#fff}.quiz-score-name{min-width:0;overflow:hidden;text-overflow:ellipsis}.quiz-podium-winner span{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1}.quiz-play-brand{min-width:0}.quiz-play-brand>span:last-child{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:390px){.quiz-play-brand>span:last-child{display:block;max-width:68px}}
+
+.quiz-player-name input{width:min(120px,30vw);min-width:48px;border:1px dashed var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;padding:2px 4px}.quiz-player-name input:focus{background:#fff}

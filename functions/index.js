@@ -132,6 +132,21 @@ exports.renameTeam = onCall(async request => {
   return { ok: true };
 });
 
+exports.renameParticipant = onCall(async request => {
+  const uid = requireAuth(request), id = checkRoomId(request.data?.roomId);
+  const participantUid = String(request.data?.uid || ''), name = cleanName(request.data?.name);
+  if (name.length > 30) fail('invalid-argument', 'Name must be 1 to 30 characters.');
+  await db.runTransaction(async tx => {
+    const ref = roomRef(id), snap = await tx.get(ref);
+    if (!snap.exists) fail('not-found', 'Room not found.');
+    const room = snap.data(); checkHost(room, uid);
+    if (room.status !== 'lobby') fail('failed-precondition', 'Game has started.');
+    if (!room.participants?.[participantUid]) fail('not-found', 'Participant not found.');
+    tx.update(ref, { [`participants.${participantUid}.name`]: name });
+  });
+  return { ok: true };
+});
+
 exports.setTeamReady = onCall(async request => {
   const uid = requireAuth(request), id = checkRoomId(request.data?.roomId);
   const ready = request.data?.ready;
