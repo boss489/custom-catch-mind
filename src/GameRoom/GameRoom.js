@@ -124,7 +124,10 @@ function GameRoom() {
                 const roomData = docSnapshot.data();
 
                 // Update participants in real-time
-                setParticipants(roomData.participants || []);
+                setParticipants((roomData.participants || []).map(participant => ({
+                    ...participant,
+                    name: participant.name || "사용자"
+                })));
 
                 // Check if current user is the owner
                 if (currentUser) {
@@ -176,7 +179,7 @@ function GameRoom() {
             if (firebaseUser) {
                 const userData = {
                     id: firebaseUser.uid,
-                    name: firebaseUser.displayName || firebaseUser.email,
+                    name: firebaseUser.displayName || firebaseUser.email || "사용자",
                     email: firebaseUser.email,
                     isGuest: firebaseUser.isAnonymous
                 };
@@ -184,6 +187,7 @@ function GameRoom() {
                 joinRoom(userData);
             } else if (storedGuest) {
                 const guestUser = JSON.parse(storedGuest);
+                guestUser.name ||= "사용자";
                 setCurrentUser(guestUser);
                 joinRoom(guestUser);
             }

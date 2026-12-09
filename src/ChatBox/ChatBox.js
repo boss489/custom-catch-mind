@@ -103,8 +103,8 @@ function ChatBox({ roomId, currentUser, gameSettings, gameStatus }) {
                         className="message"
                     >
                         {/* Check if the message is from the system */}
-                        {message.sender.id !== "system" && (
-                            <strong>{message.sender.name}:</strong>
+                        {message.sender?.id !== "system" && (
+                            <strong>{message.sender?.name || "사용자"}:</strong>
                         )}{" "}
                         {message.text}
                     </div>
