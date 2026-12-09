@@ -10,7 +10,7 @@ import {
 import { db } from "../firebaseConfig";
 import './ChatBox.css'; // Import the CSS file
 
-function ChatBox({ roomId, currentUser, gameSettings, gameStatus }) {
+function ChatBox({ roomId, currentUser, participants = [], gameSettings, gameStatus }) {
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     const messagesEndRef = useRef(null);
@@ -104,7 +104,7 @@ function ChatBox({ roomId, currentUser, gameSettings, gameStatus }) {
                     >
                         {/* Check if the message is from the system */}
                         {message.sender?.id !== "system" && (
-                            <strong>{message.sender?.name || "사용자"}:</strong>
+                            <strong>{participants.find(participant => participant.id === message.sender?.id)?.name || message.sender?.name || "사용자1"}:</strong>
                         )}{" "}
                         {message.text}
                     </div>

@@ -124,9 +124,9 @@ function GameRoom() {
                 const roomData = docSnapshot.data();
 
                 // Update participants in real-time
-                setParticipants((roomData.participants || []).map(participant => ({
+                setParticipants((roomData.participants || []).map((participant, index) => ({
                     ...participant,
-                    name: participant.name || "사용자"
+                    name: participant.name || `사용자${index + 1}`
                 })));
 
                 // Check if current user is the owner
@@ -139,6 +139,12 @@ function GameRoom() {
                         setIsRoomActive(false);
                         navigate("/");
                         return;
+                    }
+
+                    const userIndex = roomData.participants.findIndex(p => p.id === currentUser.id);
+                    const userName = userParticipant.name || `사용자${userIndex + 1}`;
+                    if (currentUser.name !== userName) {
+                        setCurrentUser(previous => previous && ({ ...previous, name: userName }));
                     }
 
                     setIsRoomOwner(userParticipant?.isOwner || false);
@@ -179,7 +185,7 @@ function GameRoom() {
             if (firebaseUser) {
                 const userData = {
                     id: firebaseUser.uid,
-                    name: firebaseUser.displayName || firebaseUser.email || "사용자",
+                    name: firebaseUser.displayName || firebaseUser.email || "",
                     email: firebaseUser.email,
                     isGuest: firebaseUser.isAnonymous
                 };
@@ -187,7 +193,7 @@ function GameRoom() {
                 joinRoom(userData);
             } else if (storedGuest) {
                 const guestUser = JSON.parse(storedGuest);
-                guestUser.name ||= "사용자";
+                guestUser.name ||= "";
                 setCurrentUser(guestUser);
                 joinRoom(guestUser);
             }
@@ -394,6 +400,7 @@ function GameRoom() {
                         <ChatBox
                             roomId={roomId}
                             currentUser={currentUser}
+                            participants={participants}
                             gameSettings={gameSettings}
                             gameStatus={gameStatus}
                         />
