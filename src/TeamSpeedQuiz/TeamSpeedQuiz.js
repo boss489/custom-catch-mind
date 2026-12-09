@@ -17,6 +17,7 @@ export default function TeamSpeedQuiz() {
   const location = useLocation();
   const [user, setUser] = useState(null);
   const [name, setName] = useState(localStorage.getItem('teamQuizName') || '');
+  const [teamCount, setTeamCount] = useState(4);
   const [code, setCode] = useState('');
   const [room, setRoom] = useState(null);
   const [teams, setTeams] = useState({});
@@ -79,7 +80,7 @@ export default function TeamSpeedQuiz() {
   const create = async () => {
     if (!name.trim()) return setError('Enter your name.');
     localStorage.setItem('teamQuizName', name.trim());
-    const result = await act('createTeamRoom', { name });
+    const result = await act('createTeamRoom', { name, teamCount });
     if (result) navigate(`/team/${result.data.roomId}`);
   };
   const join = async (id = code) => {
@@ -109,6 +110,7 @@ export default function TeamSpeedQuiz() {
     <h1>Guess It · Team Speed Quiz</h1>
     <p>Draw, guess, and race together.</p>
     <label>Your name<input value={name} maxLength={30} onChange={e => setName(e.target.value)} /></label>
+    <label>Number of teams<select value={teamCount} onChange={e => setTeamCount(Number(e.target.value))}>{Array.from({ length: 7 }, (_, i) => i + 2).map(count => <option key={count} value={count}>{count} teams</option>)}</select></label>
     <button onClick={create} disabled={busy}>Create room as host</button>
     <div className="team-join"><input aria-label="Room code" placeholder="6-letter room code" maxLength={6} value={code} onChange={e => setCode(e.target.value.toUpperCase())} /><button onClick={() => join()} disabled={busy}>Join room</button></div>
     <a href={`${process.env.PUBLIC_URL}/#/`}>Play individual mode</a><p role="alert">{error}</p>
@@ -129,7 +131,7 @@ export default function TeamSpeedQuiz() {
       <section className="team-card">
         {isHost ? <>
           <h2>Host controls</h2>
-          <p>4 teams · 5 players each · 90 seconds · 5 rounds · mixed words · automatic drawer rotation</p>
+          <p>{room.settings.teamCount} teams · 5 players each · 90 seconds · 5 rounds · mixed words · automatic drawer rotation</p>
           <p>Share <code>{window.location.origin}{process.env.PUBLIC_URL}/#/team/{roomId}</code></p>
           <a href={`${process.env.PUBLIC_URL}/#/team/${roomId}?projector`} target="_blank" rel="noreferrer">Open projector scoreboard</a>
           {room.status !== 'finished' && (room.round === 0 || seconds === 0) && <button disabled={busy} onClick={() => act(room.round === room.settings.rounds ? 'finishTeamRoom' : 'startTeamRound')}>

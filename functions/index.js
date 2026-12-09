@@ -3,7 +3,7 @@ const admin = require('firebase-admin');
 const { randomInt } = require('node:crypto');
 admin.initializeApp();
 const db = admin.firestore();
-const { nextDrawer, rankScores } = require('./gameLogic');
+const { nextDrawer, rankScores, validTeamCount } = require('./gameLogic');
 const words = [
   'apple', 'banana', 'elephant', 'giraffe', 'airplane', 'bicycle', 'rainbow', 'mountain',
   'pencil', 'castle', 'robot', 'pizza', 'ocean', 'snowman', 'basketball', 'butterfly',
@@ -48,19 +48,22 @@ const assertActive = room => {
 exports.createTeamRoom = onCall(async request => {
   const uid = requireAuth(request);
   const name = cleanName(request.data?.name);
+  const teamCount = request.data?.teamCount ?? defaults.teamCount;
+  if (!validTeamCount(teamCount)) fail('invalid-argument', 'Choose 2 to 8 teams.');
+  const teamIds = Array.from({ length: teamCount }, (_, i) => `team${i + 1}`);
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = randomInt(36 ** 6).toString(36).padStart(6, '0').toUpperCase();
     const ref = roomRef(id);
     try {
       await db.runTransaction(async tx => {
         if ((await tx.get(ref)).exists) fail('already-exists', 'Code collision.');
-        tx.create(ref, { ownerUid: uid, participants: { [uid]: { name, teamId: null } }, settings: defaults,
+        tx.create(ref, { ownerUid: uid, participants: { [uid]: { name, teamId: null } }, settings: { ...defaults, teamCount },
           status: 'lobby', round: 0, startedAt: null, endedAt: null, roundStartedAt: null, roundEndsAt: null,
-          teamScores: { team1: 0, team2: 0, team3: 0, team4: 0 },
-          rankings: ['team1', 'team2', 'team3', 'team4'],
+          teamScores: Object.fromEntries(teamIds.map(teamId => [teamId, 0])),
+          rankings: teamIds,
           createdAt: admin.firestore.FieldValue.serverTimestamp() });
-        for (let i = 1; i <= defaults.teamCount; i++) tx.create(teamRef(id, `team${i}`), {
-          name: `Team ${i}`, members: [], drawerUid: null, questionNumber: 0, passCount: 0,
+        for (const teamId of teamIds) tx.create(teamRef(id, teamId), {
+          name: `Team ${teamId.slice(4)}`, members: [], drawerUid: null, questionNumber: 0, passCount: 0,
           score: 0, answers: [], drawingData: []
         });
       });
@@ -99,7 +102,7 @@ exports.assignTeamMember = onCall(async request => {
     if (!roomSnap.exists) fail('not-found', 'Room not found.');
     const room = roomSnap.data(); checkHost(room, host);
     if (room.status !== 'lobby') fail('failed-precondition', 'Game has started.');
-    if (!room.participants?.[uid]?.teamId || !/^team[1-4]$/.test(target)) fail('invalid-argument', 'Invalid assignment.');
+    if (!room.participants?.[uid]?.teamId || !Array.from({ length: room.settings.teamCount }, (_, i) => `team${i + 1}`).includes(target)) fail('invalid-argument', 'Invalid assignment.');
     const from = room.participants[uid].teamId;
     if (from === target) return;
     const oldRef = teamRef(id, from), newRef = teamRef(id, target);

@@ -5,4 +5,7 @@ function nextDrawer(members, currentUid) {
 function rankScores(scores) {
   return Object.keys(scores).sort((a, b) => scores[b] - scores[a] || a.localeCompare(b));
 }
-module.exports = { nextDrawer, rankScores };
+function validTeamCount(count) {
+  return Number.isInteger(count) && count >= 2 && count <= 8;
+}
+module.exports = { nextDrawer, rankScores, validTeamCount };
