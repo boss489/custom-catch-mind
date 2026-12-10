@@ -30,6 +30,7 @@ function GameRoom() {
     const [isUserJoined, setIsUserJoined] = useState(false);
     const [isRoomOwner, setIsRoomOwner] = useState(false);
     const [joinName, setJoinName] = useState('');
+    const [isEditingJoinName, setIsEditingJoinName] = useState(false);
     const [joinError, setJoinError] = useState('');
     const [isJoining, setIsJoining] = useState(false);
     const [copyStatus, setCopyStatus] = useState('초대 링크');
@@ -350,7 +351,7 @@ function GameRoom() {
         return <div className="classic-room"><p>방에서 나가는 중…</p></div>;
     }
     if (!currentUser) return <main className="classic-room__join"><BrandMark /><p>참가 정보를 불러오는 중…</p></main>;
-    if (!isUserJoined) return <main className="classic-room__join"><BrandMark /><section><span className="eyebrow">개인전 참가 · 방 {roomId}</span><h1>어떤 이름으로<br />함께할까요?</h1><p>입장 전에 닉네임을 확인해 주세요.</p><form onSubmit={event => { event.preventDefault(); joinRoom(currentUser); }}><label htmlFor="room-join-name">참가자 이름</label><input id="room-join-name" value={joinName} maxLength={30} onChange={event => setJoinName(event.target.value)} placeholder="이름을 입력해 주세요" autoComplete="nickname" required /><button className="game-button game-button--coral" type="submit" disabled={isJoining || !joinName.trim()}>{isJoining ? '입장 중…' : '이 이름으로 참가하기'}</button></form>{joinError && <p role="alert">{joinError}</p>}<button className="classic-room__join-back" onClick={() => navigate('/')}>돌아가기</button></section></main>;
+    if (!isUserJoined) return <main className="classic-room__join"><BrandMark /><section><span className="eyebrow">개인전 참가 · 방 {roomId}</span><h1>어떤 이름으로<br />함께할까요?</h1><p>입장 전에 닉네임을 확인해 주세요.</p><form onSubmit={event => { event.preventDefault(); joinRoom(currentUser); }}>{isEditingJoinName || !joinName.trim() ? <><label htmlFor="room-join-name">참가자 이름</label><input id="room-join-name" value={joinName} maxLength={30} onChange={event => setJoinName(event.target.value)} placeholder="이름을 입력해 주세요" autoComplete="nickname" required /></> : <p className="classic-room__join-name">참가자 이름 <strong>{joinName}</strong> <button type="button" onClick={() => setIsEditingJoinName(true)}>이름 수정</button></p>}<button className="game-button game-button--coral" type="submit" disabled={isJoining || !joinName.trim()}>{isJoining ? '입장 중…' : '이 이름으로 참가하기'}</button></form>{joinError && <p role="alert">{joinError}</p>}<button className="classic-room__join-back" onClick={() => navigate('/')}>돌아가기</button></section></main>;
 
     return (
         <div className="classic-room">

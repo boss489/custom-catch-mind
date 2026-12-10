@@ -76,6 +76,7 @@ export default function TeamSpeedQuiz() {
   const location = useLocation();
   const [user, setUser] = useState(null);
   const [name, setName] = useState(localStorage.getItem('teamQuizName') || '');
+  const [editJoinName, setEditJoinName] = useState(false);
   const [teamCount, setTeamCount] = useState(4);
   const [selectedTeam, setSelectedTeam] = useState('team1');
   const [code, setCode] = useState('');
@@ -148,11 +149,10 @@ export default function TeamSpeedQuiz() {
     if (result) navigate(`/team/${result.data.roomId}`);
   };
   const join = async (id = code) => {
-    if (!name.trim()) return setError('닉네임을 입력해 주세요.');
-    localStorage.setItem('teamQuizName', name.trim());
+    if (name.trim()) localStorage.setItem('teamQuizName', name.trim());
     const normalized = id.trim().toUpperCase();
     if (!normalized) return setError('6자리 방 코드를 입력해 주세요.');
-    navigate(`/team/${normalized}`);
+    navigate(`/team/${normalized}`, { state: { nameEntered: !!name.trim() } });
   };
   const joinSelectedTeam = async () => {
     if (!name.trim()) return setError('닉네임을 입력해 주세요.');
@@ -209,7 +209,7 @@ export default function TeamSpeedQuiz() {
     <div className="quiz-projector-stage"><div className="quiz-projector-intro"><p className="eyebrow">{room.round} / {room.settings.rounds} 라운드</p><h1>승부는<br />지금부터<span>!</span></h1><p>한 문제로 순위가 바뀔 수 있어요.</p></div><div className={`quiz-projector-timer${seconds <= 10 && active ? ' is-urgent' : ''}`}><Timer size={52} strokeWidth={2.3} /><strong>{seconds}</strong><span>초</span></div></div>
     <Scoreboard room={room} big /><footer>그려봐! · 팀 대항 스피드 퀴즈 <span>빨리 그리고 · 먼저 맞혀요</span></footer>
   </main>;
-  if (!isHost && !ownTeam) return <main className="quiz-entry quiz-direct-join"><header className="quiz-entry-header"><BrandMark small /><span className="eyebrow">방 {roomId}</span></header><section className="quiz-direct-panel"><Users size={52} /><p className="eyebrow">초대받았어요</p><h1>함께해요!</h1><p>참가할 조를 고르고 이름을 입력해 주세요.</p><label>닉네임<input value={name} maxLength={30} onChange={e => setName(e.target.value)} /></label><div className="quiz-join-team-options" role="group" aria-label="참가할 조 선택">{allTeamIds.map(id => { const count = Object.values(room.participants || {}).filter(player => player.teamId === id).length; const full = count >= room.settings.teamSize; return <button type="button" key={id} style={teamStyle(id)} className={selectedTeam === id ? 'is-selected' : ''} aria-pressed={selectedTeam === id} disabled={full || room.status !== 'lobby'} onClick={() => setSelectedTeam(id)}><strong>{teamLabel(room, id)}</strong><span>{count}/{room.settings.teamSize}명{full ? ' · 마감' : ''}</span></button>; })}</div><button className="game-button game-button--coral" onClick={joinSelectedTeam} disabled={busy || room.status !== 'lobby' || !allTeamIds.some(id => id === selectedTeam && Object.values(room.participants || {}).filter(player => player.teamId === id).length < room.settings.teamSize)}>선택한 조로 참가하기 <ArrowRight size={20} /></button><p role="alert">{error}</p></section></main>;
+  if (!isHost && !ownTeam) return <main className="quiz-entry quiz-direct-join"><header className="quiz-entry-header"><BrandMark small /><span className="eyebrow">방 {roomId}</span></header><section className="quiz-direct-panel"><Users size={52} /><p className="eyebrow">초대받았어요</p><h1>함께해요!</h1><p>참가할 조를 고르고 이름을 확인해 주세요.</p>{!location.state?.nameEntered || editJoinName ? <label>닉네임<input value={name} maxLength={30} onChange={e => setName(e.target.value)} /></label> : <p className="quiz-direct-name">닉네임 <strong>{name}</strong> <button type="button" onClick={() => setEditJoinName(true)}>이름 수정</button></p>}<div className="quiz-join-team-options" role="group" aria-label="참가할 조 선택">{allTeamIds.map(id => { const count = Object.values(room.participants || {}).filter(player => player.teamId === id).length; const full = count >= room.settings.teamSize; return <button type="button" key={id} style={teamStyle(id)} className={selectedTeam === id ? 'is-selected' : ''} aria-pressed={selectedTeam === id} disabled={full || room.status !== 'lobby'} onClick={() => setSelectedTeam(id)}><strong>{teamLabel(room, id)}</strong><span>{count}/{room.settings.teamSize}명{full ? ' · 마감' : ''}</span></button>; })}</div><button className="game-button game-button--coral" onClick={joinSelectedTeam} disabled={busy || room.status !== 'lobby' || !allTeamIds.some(id => id === selectedTeam && Object.values(room.participants || {}).filter(player => player.teamId === id).length < room.settings.teamSize)}>선택한 조로 참가하기 <ArrowRight size={20} /></button><p role="alert">{error}</p></section></main>;
   if (room.status === 'lobby') return <main className="quiz-lobby">
     <header className="quiz-game-header"><BrandMark small /><span className="quiz-header-label"><i /> 입장 대기 중</span><span className="quiz-room-chip">방 코드 <strong>{roomId}</strong></span></header>
     <section className="quiz-lobby-hero"><div><p className="eyebrow">친구들이 모이고 있어요</p><h1>그릴 준비<br />됐나요<span>!</span></h1><p>방 코드를 공유하고 친구들이 모일 때까지 기다려 주세요.</p></div><div className="quiz-invite"><span className="eyebrow">친구 초대하기</span><strong>{roomId}</strong><div className="quiz-invite-actions"><button className="game-button game-button--mint" onClick={copyLink}><Link2 size={19} /> 초대 링크 복사</button><a href={`${shareUrl}?projector`} target="_blank" rel="noreferrer" className="quiz-icon-link" aria-label="빔프로젝터 점수판 열기"><MonitorPlay size={23} /></a></div><small>{shareUrl}</small></div></section>
