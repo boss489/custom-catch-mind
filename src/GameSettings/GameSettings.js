@@ -9,9 +9,7 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
         maxPlayers: initialSettings?.maxPlayers || 4,
         drawTime: initialSettings?.drawTime || 90,
         rounds: initialSettings?.rounds || 3,
-        wordCount: initialSettings?.wordCount || 3,
-        hints: initialSettings?.hints || 2,
-        customWords: initialSettings?.customWords || ''
+        hints: initialSettings?.hints || 2
     });
 
     const [settings, setSettings] = useState(defaultSettings(initialSettings));
@@ -106,16 +104,6 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
                 )}
             </div>
 
-            {/* Word Count */}
-            <div>
-                <label>제시어 선택지</label>
-                {renderDropdown(
-                    settings.wordCount,
-                    Array.from({length: 5}, (_, i) => i + 2),
-                    (val) => handleSettingChange('wordCount', val)
-                )}
-            </div>
-
             {/* Hints */}
             <div>
                 <label>힌트 수</label>
@@ -126,20 +114,6 @@ const GameSettings = ({ roomId, isRoomOwner, initialSettings }) => {
                 )}
             </div>
 
-            {/* Custom Words */}
-            <div>
-                <label>직접 입력한 제시어(쉼표로 구분)</label>
-                {isRoomOwner ? (
-                    <textarea
-                        value={settings.customWords}
-                        onChange={(e) => handleSettingChange('customWords', e.target.value)}
-                        placeholder="제시어를 쉼표로 구분해 입력해 주세요"
-                        disabled={isGameActive}
-                    />
-                ) : (
-                    <p>{settings.customWords || '직접 입력한 제시어 없음'}</p>
-                )}
-            </div>
         </div>
     );
 };

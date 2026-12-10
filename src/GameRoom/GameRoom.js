@@ -29,7 +29,7 @@ function GameRoom() {
     const [isUserJoined, setIsUserJoined] = useState(false);
     const [isRoomOwner, setIsRoomOwner] = useState(false);
     const [copyStatus, setCopyStatus] = useState('초대 링크');
-    const [gameSettings, setGameSettings] = useState({ maxPlayers: 4, drawTime: 90, rounds: 3, wordCount: 3, hints: 2, customWords: '' });
+    const [gameSettings, setGameSettings] = useState({ maxPlayers: 4, drawTime: 90, rounds: 3, hints: 2 });
     const auth = getAuth();
 
     const [gameStatus, setGameStatus] = useState({
@@ -38,9 +38,7 @@ function GameRoom() {
         currentDrawer: null,
         timeRemaining: gameSettings.drawTime,
         completedDrawers: [],
-        wordSelectionTime: 10,
         selectedWord: '',
-        availableWords: [],
         revealedHints: [],
         nextHintTime: null,
         guessedPlayers: [], // New
@@ -365,7 +363,7 @@ function GameRoom() {
             <main className="classic-room__stage">
                 <section className="classic-room__canvas">
                     <div className="classic-room__canvas-heading"><span className="eyebrow">그림판</span><span>그림을 보고 정답을 맞혀 보세요.</span></div>
-                    {gameStatus.isGameActive && gameStatus.wordSelectionTime === 0 ? (
+                    {gameStatus.isGameActive && gameStatus.selectedWord ? (
                         <Whiteboard
                             roomId={roomId}
                             currentDrawer={gameStatus.currentDrawer}
@@ -373,7 +371,7 @@ function GameRoom() {
                             guessedPlayers={gameStatus.guessedPlayers}
                             participants={participants}
                         />
-                    ) : <div className="classic-room__waiting">{gameStatus.isGameActive ? '제시어를 고르는 중' : '참가자를 기다리는 중'}<span className="classic-room__waiting-dots">...</span></div>}
+                    ) : <div className="classic-room__waiting">{gameStatus.isGameActive ? '제시어 입력을 기다리는 중' : '참가자를 기다리는 중'}<span className="classic-room__waiting-dots">...</span></div>}
                 </section>
                 <aside className="classic-room__side">
                     {!gameStatus.isGameActive && (

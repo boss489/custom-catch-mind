@@ -199,9 +199,7 @@ function MainPage() {
                     maxPlayers: 4,
                     drawTime: 90,
                     rounds: 3,
-                    wordCount: 3,
                     hints: 2,
-                    customWords: ''
                 }
             });
 

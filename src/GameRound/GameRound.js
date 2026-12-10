@@ -1,5 +1,5 @@
 import React, {useState, useEffect, useRef, useCallback} from 'react';
-import {doc, collection, addDoc, getDoc} from "firebase/firestore";
+import {collection, addDoc} from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import { Crown, Timer, Sparkles } from 'lucide-react';
 import './GameRound.css';
@@ -15,14 +15,8 @@ const GameRound = ({
                        removeParticipant = () => {}
                    }) => {
     const isProcessing = useRef(false);
-    const [words, setWords] = useState(null);
+    const [prompt, setPrompt] = useState('');
     const messageDebounceRef = useRef(null);
-
-    const getRandomWords = (wordList, count) => {
-        if (!Array.isArray(wordList) || !count) return [];
-        const shuffled = [...wordList].sort(() => 0.5 - Math.random());
-        return shuffled.slice(0, count);
-    };
 
     const calculateHintTimes = (drawTime, numHints) => {
         if (!drawTime || !numHints) return [];
@@ -87,9 +81,7 @@ const GameRound = ({
                         currentDrawer: null,
                         timeRemaining: 0,
                         completedDrawers: [],
-                        wordSelectionTime: 0,
                         selectedWord: null,
-                        availableWords: [],
                         guessedPlayers: [],
                         revealedHints: [],
                         nextHintTime: null
@@ -97,43 +89,35 @@ const GameRound = ({
                     message = "게임이 종료됐습니다!";
                 } else {
                     const firstDrawer = participants[0];
-                    const selectedWords = getRandomWords(words, gameSettings.wordCount);
-
                     updatedGameStatus = {
                         ...gameStatus,
                         currentRound: newRound,
                         currentDrawer: firstDrawer?.id,
                         timeRemaining: gameSettings.drawTime || 60,
                         completedDrawers: [],
-                        wordSelectionTime: 10,
                         selectedWord: null,
-                        availableWords: selectedWords,
                         guessedPlayers: [],
                         revealedHints: [],
                         nextHintTime: null
                     };
-                    message = `${newRound}라운드 시작! ${firstDrawer?.name || '다음 참가자'}님이 제시어를 고르고 있습니다.`;
+                    message = `${newRound}라운드 시작! ${firstDrawer?.name || '다음 참가자'}님이 제시어를 입력하고 있습니다.`;
                 }
             } else {
                 const remainingDrawers = participants.filter(
                     (p) => !updatedCompletedDrawers.includes(p.id)
                 );
                 const nextDrawer = remainingDrawers[0];
-                const selectedWords = getRandomWords(words, gameSettings.wordCount);
-
                 updatedGameStatus = {
                     ...gameStatus,
                     currentDrawer: nextDrawer?.id,
                     timeRemaining: gameSettings.drawTime || 60,
                     completedDrawers: updatedCompletedDrawers,
-                    wordSelectionTime: 10,
                     selectedWord: null,
-                    availableWords: selectedWords,
                     guessedPlayers: [],
                     revealedHints: [],
                     nextHintTime: null
                 };
-                message = `${nextDrawer?.name || '다음 참가자'}님이 제시어를 고르고 있습니다.`;
+                message = `${nextDrawer?.name || '다음 참가자'}님이 제시어를 입력하고 있습니다.`;
             }
 
             await updateGameStatus(updatedGameStatus);
@@ -149,10 +133,11 @@ const GameRound = ({
         } finally {
             isProcessing.current = false;
         }
-    }, [isRoomOwner, participants, gameStatus, words, gameSettings, updateGameStatus, addSystemMessage]);
+    }, [isRoomOwner, participants, gameStatus, gameSettings, updateGameStatus, addSystemMessage]);
 
-    const selectWord = useCallback(async (word) => {
-        if (!word || !gameStatus || !currentUser || gameStatus.currentDrawer !== currentUser.id) return;
+    const selectWord = useCallback(async (value) => {
+        const word = value.trim();
+        if (!word || word.length > 40 || !gameStatus || !currentUser || gameStatus.currentDrawer !== currentUser.id) return;
 
         try {
             const hintTimes = calculateHintTimes(gameSettings.drawTime, gameSettings.hints);
@@ -160,7 +145,6 @@ const GameRound = ({
             const updatedGameStatus = {
                 ...gameStatus,
                 selectedWord: word,
-                wordSelectionTime: 0,
                 timeRemaining: gameSettings.drawTime || 60,
                 revealedHints: [],
                 drawingData: [],
@@ -169,10 +153,11 @@ const GameRound = ({
             };
 
             await updateGameStatus(updatedGameStatus);
+            setPrompt('');
 
             const messagesRef = collection(db, "rooms", roomId, "messages");
             await addDoc(messagesRef, {
-                text: `${currentUser.name || '참가자'}님이 제시어를 골랐습니다!`,
+                text: `${currentUser.name || '참가자'}님이 제시어를 정했습니다!`,
                 sender: { id: "system", name: "System" },
                 timestamp: new Date()
             });
@@ -194,7 +179,7 @@ const GameRound = ({
                 advanceGame('all_guessed');
             }
         }
-    }, [gameStatus?.guessedPlayers, participants?.length, gameStatus?.isGameActive, gameStatus?.selectedWord, advanceGame, updateGameStatus]);
+    }, [gameStatus?.guessedPlayers, participants?.length, participants, gameStatus?.isGameActive, gameStatus?.selectedWord, advanceGame, updateGameStatus]);
 
     useEffect(() => {
         let timer;
@@ -202,29 +187,10 @@ const GameRound = ({
         const updateTimer = async () => {
             if (!gameStatus?.isGameActive || isProcessing.current) return;
 
-            let needsWordSelection = false;
-
             await updateGameStatus(prev => {
                 if (!prev?.isGameActive) return prev;
 
-                if (prev.wordSelectionTime > 0) {
-                    needsWordSelection = (
-                        prev.wordSelectionTime === 1 &&
-                        !prev.selectedWord &&
-                        prev.currentDrawer === currentUser?.id &&
-                        Array.isArray(prev.availableWords) &&
-                        prev.availableWords.length > 0
-                    );
-
-                    if (needsWordSelection) {
-                        selectWord(gameStatus.availableWords[0]);
-                    }
-
-                    return {
-                        ...prev,
-                        wordSelectionTime: prev.wordSelectionTime - 1
-                    };
-                }
+                if (!prev.selectedWord) return prev;
 
                 if (prev.timeRemaining > 0) {
                     if (prev.nextHintTime === prev.timeRemaining) {
@@ -268,30 +234,13 @@ const GameRound = ({
         return () => {
             if (timer) clearInterval(timer);
         };
-    }, [gameStatus?.isGameActive, currentUser?.id, advanceGame, updateGameStatus, gameSettings.drawTime, gameSettings.hints, gameStatus?.availableWords, selectWord]);
+    }, [gameStatus?.isGameActive, advanceGame, updateGameStatus, gameSettings.drawTime, gameSettings.hints]);
 
     const startGame = async () => {
         if (!isRoomOwner || !Array.isArray(participants) || participants.length === 0) return;
 
         try {
-            const wordsDocRef = doc(db, "words", "words");
-            const docSnap = await getDoc(wordsDocRef);
-            let defaultWords = [];
-            if (docSnap.exists()) {
-                defaultWords = docSnap.data().words || [];
-            } else {
-                defaultWords = ['apple', 'banana', 'elephant', 'bicycle', 'rainbow', 'pizza', 'robot', 'castle', 'mountain', 'snowman'];
-            }
-
-            const customWords = gameSettings.customWords
-                ? gameSettings.customWords.split(",").map(word => word.trim())
-                : [];
-
-            const combinedWords = [...defaultWords, ...customWords];
-            setWords(combinedWords);
-
             const firstDrawer = participants[0];
-            const selectedWords = getRandomWords(combinedWords, gameSettings.wordCount);
 
             const initialGameStatus = {
                 isGameActive: true,
@@ -299,9 +248,7 @@ const GameRound = ({
                 currentDrawer: firstDrawer?.id,
                 timeRemaining: gameSettings.drawTime || 60,
                 completedDrawers: [],
-                wordSelectionTime: 10,
                 selectedWord: null,
-                availableWords: selectedWords,
                 revealedHints: [],
                 nextHintTime: null,
                 guessedPlayers: [],
@@ -313,7 +260,7 @@ const GameRound = ({
 
             const messagesRef = collection(db, "rooms", roomId, "messages");
             await addDoc(messagesRef, {
-                text: `게임 시작! 1라운드에서 ${firstDrawer?.name || '첫 참가자'}님이 제시어를 고르고 있습니다.`,
+                text: `게임 시작! 1라운드에서 ${firstDrawer?.name || '첫 참가자'}님이 제시어를 입력하고 있습니다.`,
                 sender: { id: "system", name: "System" },
                 timestamp: new Date()
             });
@@ -366,22 +313,15 @@ const GameRound = ({
                     </div>
                     <div className="classic-round__live">
                         <span className="classic-round__drawer">출제자 <strong>{drawer?.name || '선정 중'}</strong></span>
-                        {gameStatus.wordSelectionTime === 0 ? (
+                        {gameStatus.selectedWord ? (
                             <>
                                 <span className="classic-round__word">{isDrawer ? `제시어: ${gameStatus.selectedWord}` : getMaskedWord(gameStatus.selectedWord, gameStatus.revealedHints)}</span>
                                 {!isDrawer && <small>남은 힌트 {Math.max(0, (gameSettings.hints || 0) - (gameStatus.revealedHints?.length || 0))}</small>}
                                 <span className="classic-round__timer"><Timer size={24} /> {gameStatus.timeRemaining}<small>초</small></span>
                             </>
-                        ) : (
-                            <>
-                                <span className="classic-round__word">{isDrawer ? '제시어를 골라 주세요!' : '제시어 선택 중'}</span>
-                                <span className="classic-round__timer"><Timer size={24} /> {gameStatus.wordSelectionTime}<small>초</small></span>
-                            </>
-                        )}
+                        ) : <span className="classic-round__word">{isDrawer ? '제시어를 입력해 주세요!' : '출제자가 제시어를 정하고 있어요'}</span>}
                     </div>
-                    {isDrawer && gameStatus.wordSelectionTime > 0 && <div className="classic-round__choices">
-                        {(gameStatus.availableWords || []).map((word, index) => <button key={`${word}-${index}`} onClick={() => selectWord(word)}>{word}</button>)}
-                    </div>}
+                    {isDrawer && !gameStatus.selectedWord && <form className="classic-round__prompt" onSubmit={event => { event.preventDefault(); selectWord(prompt); }}><input aria-label="제시어 입력" value={prompt} maxLength={40} onChange={event => setPrompt(event.target.value)} placeholder="그림으로 표현할 제시어" /><button type="submit" disabled={!prompt.trim()}>제시어 확정</button></form>}
                     <div className="classic-round__score-heading"><span className="eyebrow">점수판</span><strong>점수</strong></div>
                     <ol className="classic-round__scores">
                         {rankings.map((p, index) => <li key={p.id} className={p.id === gameStatus.currentDrawer ? 'is-drawer' : ''}>
