@@ -76,6 +76,7 @@ exports.createTeamRoom = onCall(async request => {
 
 exports.joinTeamRoom = onCall(async request => {
   const uid = requireAuth(request), id = checkRoomId(request.data?.roomId), name = cleanName(request.data?.name);
+  const teamId = String(request.data?.teamId || '');
   const ref = roomRef(id);
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
@@ -83,14 +84,13 @@ exports.joinTeamRoom = onCall(async request => {
     const room = snap.data();
     if (room.participants?.[uid]) return;
     if (room.status !== 'lobby') fail('failed-precondition', 'Game has started.');
-    const refs = Array.from({ length: room.settings.teamCount }, (_, i) => teamRef(id, `team${i + 1}`));
-    const teams = await Promise.all(refs.map(item => tx.get(item)));
-    const index = teams.map((item, i) => ({ i, count: item.data().members.length }))
-      .filter(item => item.count < room.settings.teamSize).sort((a, b) => a.count - b.count || a.i - b.i)[0]?.i;
-    if (index === undefined) fail('resource-exhausted', 'Room is full.');
-    const teamId = `team${index + 1}`;
+    if (!Array.from({ length: room.settings.teamCount }, (_, i) => `team${i + 1}`).includes(teamId)) fail('invalid-argument', 'Invalid team.');
+    const selectedTeam = teamRef(id, teamId);
+    const teamSnap = await tx.get(selectedTeam);
+    if (!teamSnap.exists) fail('invalid-argument', 'Invalid team.');
+    if (teamSnap.data().members.length >= room.settings.teamSize) fail('resource-exhausted', 'Team is full.');
     tx.update(ref, { [`participants.${uid}`]: { name, teamId, ready: false } });
-    tx.update(refs[index], { members: admin.firestore.FieldValue.arrayUnion(uid) });
+    tx.update(selectedTeam, { members: admin.firestore.FieldValue.arrayUnion(uid) });
   });
   return { ok: true };
 });
