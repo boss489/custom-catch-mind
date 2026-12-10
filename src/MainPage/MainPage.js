@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db } from "../firebaseConfig";
-import { setDoc, getDoc, doc, updateDoc } from "firebase/firestore";
+import { setDoc, doc } from "firebase/firestore";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, onAuthStateChanged, setPersistence, updateProfile, browserLocalPersistence} from "firebase/auth";
 import { ArrowRight, ArrowUpRight, PencilLine, Users } from 'lucide-react';
 import BrandMark from '../BrandMark';
@@ -121,7 +121,7 @@ function MainPage() {
             setIsGuestNameInputVisible(false);
             localStorage.setItem("guestUser", JSON.stringify(guestData));
             if (roomId) {
-                await handleRoomJoinAfterAuth(guestData, roomId);
+                navigate(`/room/${roomId}`);
             }
         } catch (error) {
             console.error("Error saving guest data:", error);
@@ -146,10 +146,6 @@ function MainPage() {
                 setUser(userData);
                 setIsGuest(firebaseUser.isAnonymous);
 
-                // If there's an invite room ID, try to join the room
-                if (inviteRoomId) {
-                    handleRoomJoinAfterAuth(userData, inviteRoomId);
-                }
             }
         });
 
@@ -160,19 +156,16 @@ function MainPage() {
             setUser(guestData);
             setIsGuest(true);
 
-            // If there's an invite room ID, try to join the room
-            if (inviteRoomId) {
-                handleRoomJoinAfterAuth(guestData, inviteRoomId);
-            }
         }
 
         // Set roomId if invite link is present
         if (inviteRoomId) {
             setRoomId(inviteRoomId);
+            setIsInputVisible(true);
         }
 
         return () => unsubscribe(); // Cleanup on unmount
-    }, [location]);
+    }, [location, navigate]);
 
     // Function to create a room
     const hostGame = async () => {
@@ -209,104 +202,14 @@ function MainPage() {
         }
     };
 
-    // Function to join a room
+    // Open room entry; GameRoom asks each participant for their display name.
     const joinGame = async () => {
         if (!user) {
             alert("먼저 로그인하거나 게스트로 시작해 주세요.");
             return;
         }
 
-        try {
-            const roomRef = doc(db, "rooms", roomId);
-            const roomSnap = await getDoc(roomRef);
-
-            if (roomSnap.exists()) {
-                const roomData = roomSnap.data();
-
-                // Check if game is currently active
-                if (roomData.gameStatus?.isGameActive) {
-                    alert("게임이 진행 중이라 지금은 입장할 수 없습니다.");
-                    navigate("/");
-                    return;
-                }
-
-                // Check if room has reached max players
-                const maxPlayers = roomData.gameSettings?.maxPlayers || 4;
-                if (roomData.participants.length >= maxPlayers) {
-                    alert("방이 가득 찼습니다.");
-                    navigate("/");
-                    return;
-                }
-
-                await updateDoc(roomRef, {
-                    participants: [
-                        ...roomData.participants,
-                        { id: user.id, name: user.name, isGuest, isOwner: false },
-                    ],
-                });
-
-                navigate(`/room/${roomId}`);
-            } else {
-                alert("방을 찾을 수 없습니다.");
-            }
-        } catch (error) {
-            console.error("Error joining room:", error);
-        }
-    };
-
-    const handleRoomJoinAfterAuth = async (user, roomId) => {
-        try {
-            const roomRef = doc(db, "rooms", roomId);
-            const roomSnap = await getDoc(roomRef);
-
-            if (roomSnap.exists()) {
-                const roomData = roomSnap.data();
-
-                // Check if game is currently active
-                if (roomData.gameStatus?.isGameActive) {
-                    alert("게임이 진행 중이라 지금은 입장할 수 없습니다.");
-                    navigate("/");
-                    return;
-                }
-
-                // Check if room has reached max players
-                const maxPlayers = roomData.gameSettings?.maxPlayers || 4;
-                if (roomData.participants.length >= maxPlayers) {
-                    alert("방이 가득 찼습니다.");
-                    navigate("/");
-                    return;
-                }
-
-                // Check if user is already in the room
-                const isAlreadyInRoom = roomData.participants.some(
-                    participant => participant.id === user.id
-                );
-
-                if (!isAlreadyInRoom) {
-                    // Add user to the room
-                    await updateDoc(roomRef, {
-                        participants: [
-                            ...roomData.participants,
-                            {
-                                id: user.id,
-                                name: user.name,
-                                isGuest: user.isGuest || false
-                            }
-                        ]
-                    });
-                }
-
-                // Navigate to the room
-                navigate(`/room/${roomId}`);
-            } else {
-                alert("방을 찾을 수 없습니다.");
-                navigate("/");
-            }
-        } catch (error) {
-            console.error("Error joining room:", error);
-            alert("방에 입장하지 못했습니다.");
-            navigate("/");
-        }
+        navigate(`/room/${roomId}`);
     };
 
     return (

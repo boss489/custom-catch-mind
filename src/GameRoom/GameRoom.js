@@ -28,6 +28,9 @@ function GameRoom() {
     const [isRoomActive, setIsRoomActive] = useState(true);
     const [isUserJoined, setIsUserJoined] = useState(false);
     const [isRoomOwner, setIsRoomOwner] = useState(false);
+    const [joinName, setJoinName] = useState('');
+    const [joinError, setJoinError] = useState('');
+    const [isJoining, setIsJoining] = useState(false);
     const [copyStatus, setCopyStatus] = useState('초대 링크');
     const [gameSettings, setGameSettings] = useState({ maxPlayers: 4, drawTime: 90, rounds: 3, hints: 2 });
     const auth = getAuth();
@@ -47,69 +50,62 @@ function GameRoom() {
 
     // Function to join the room
     const joinRoom = useCallback(async (user) => {
-        if (!user || isUserJoined) return;
+        const name = joinName.trim();
+        if (!user || isUserJoined || !name) return;
 
         try {
+            setIsJoining(true);
+            setJoinError('');
             const roomRef = doc(db, "rooms", roomId);
             const roomSnap = await getDoc(roomRef);
 
             if (roomSnap.exists()) {
                 const roomData = roomSnap.data();
+                const roomParticipants = roomData.participants || [];
+                const existingParticipant = roomParticipants.find(participant => participant.id === user.id);
+
+                if (existingParticipant) {
+                    setCurrentUser({ ...user, name: existingParticipant.name || name });
+                    setJoinName(existingParticipant.name || name);
+                    setIsUserJoined(true);
+                    return;
+                }
 
                 // Check if game is currently active
                 if (roomData.gameStatus?.isGameActive) {
-                    alert("게임이 진행 중이라 지금은 입장할 수 없습니다.");
-                    navigate("/");
+                    setJoinError("게임이 진행 중이라 지금은 입장할 수 없습니다.");
                     return;
                 }
 
                 // Check if room has reached max players
                 const maxPlayers = roomData.gameSettings?.maxPlayers || 4;
-                if (roomData.participants.length >= maxPlayers) {
-                    alert("방이 가득 찼습니다.");
-                    navigate("/");
+                if (roomParticipants.length >= maxPlayers) {
+                    setJoinError("방이 가득 찼습니다.");
                     return;
                 }
 
-                // Check if user is already in the room
-                const isAlreadyInRoom = roomData.participants.some(
-                    participant => participant.id === user.id
-                );
-
-                if (!isAlreadyInRoom) {
-                    // Add user to the room
-                    await updateDoc(roomRef, {
-                        participants: [
-                            ...roomData.participants,
-                            {
-                                id: user.id,
-                                name: user.name,
-                                isGuest: user.isGuest || false,
-                                isOwner: false
-                            }
-                        ]
-                    });
-                }
-                // Add a system message to the chat
+                await updateDoc(roomRef, {
+                    participants: [...roomParticipants, { id: user.id, name, isGuest: user.isGuest || false, isOwner: false }]
+                });
                 const messagesRef = collection(db, "rooms", roomId, "messages");
                 await addDoc(messagesRef, {
-                    text: `${user.name}님이 방에 입장했습니다.`,
+                    text: `${name}님이 방에 입장했습니다.`,
                     sender: {id: "system", name: "System"},
                     timestamp: new Date()
                 });
 
+                setCurrentUser({ ...user, name });
                 setIsUserJoined(true);
             } else {
-                // Room doesn't exist
-                alert("방을 찾을 수 없습니다.");
-                navigate("/");
+                setJoinError("방을 찾을 수 없습니다.");
             }
         } catch (error) {
             console.error("Error joining room:", error);
-            alert("방에 입장하지 못했습니다.");
-            navigate("/");
+            setJoinError("방에 입장하지 못했습니다. 다시 시도해 주세요.");
+        } finally {
+            setIsJoining(false);
         }
-    }, [roomId, navigate, isUserJoined]);
+    }, [roomId, isUserJoined, joinName]);
 
     // Real-time room listener
     useEffect(() => {
@@ -134,18 +130,17 @@ function GameRoom() {
                     );
 
                     if (!userParticipant) {
-                        setIsRoomActive(false);
-                        navigate("/");
-                        return;
+                        setIsUserJoined(false);
+                        setIsRoomOwner(false);
+                    } else {
+                        setIsUserJoined(true);
+                        const userIndex = roomData.participants.findIndex(p => p.id === currentUser.id);
+                        const userName = userParticipant.name || `사용자${userIndex + 1}`;
+                        if (currentUser.name !== userName) {
+                            setCurrentUser(previous => previous && ({ ...previous, name: userName }));
+                        }
+                        setIsRoomOwner(userParticipant.isOwner || false);
                     }
-
-                    const userIndex = roomData.participants.findIndex(p => p.id === currentUser.id);
-                    const userName = userParticipant.name || `사용자${userIndex + 1}`;
-                    if (currentUser.name !== userName) {
-                        setCurrentUser(previous => previous && ({ ...previous, name: userName }));
-                    }
-
-                    setIsRoomOwner(userParticipant?.isOwner || false);
                 }
 
                 // Update game settings when they change
@@ -183,22 +178,22 @@ function GameRoom() {
             if (firebaseUser) {
                 const userData = {
                     id: firebaseUser.uid,
-                    name: firebaseUser.displayName || firebaseUser.email || "",
+                    name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || "",
                     email: firebaseUser.email,
                     isGuest: firebaseUser.isAnonymous
                 };
                 setCurrentUser(userData);
-                joinRoom(userData);
+                setJoinName(userData.name);
             } else if (storedGuest) {
                 const guestUser = JSON.parse(storedGuest);
                 guestUser.name ||= "";
                 setCurrentUser(guestUser);
-                joinRoom(guestUser);
+                setJoinName(guestUser.name);
             }
         });
 
         return () => unsubscribe();
-    }, [auth, joinRoom]);
+    }, [auth]);
 
     // 방 나가기 function
     const leaveRoom = useCallback(async () => {
@@ -350,6 +345,8 @@ function GameRoom() {
     if (!isRoomActive) {
         return <div className="classic-room"><p>방에서 나가는 중…</p></div>;
     }
+    if (!currentUser) return <main className="classic-room__join"><BrandMark /><p>참가 정보를 불러오는 중…</p></main>;
+    if (!isUserJoined) return <main className="classic-room__join"><BrandMark /><section><span className="eyebrow">개인전 참가 · 방 {roomId}</span><h1>어떤 이름으로<br />함께할까요?</h1><p>입장 전에 닉네임을 확인해 주세요.</p><form onSubmit={event => { event.preventDefault(); joinRoom(currentUser); }}><label htmlFor="room-join-name">참가자 이름</label><input id="room-join-name" value={joinName} maxLength={30} onChange={event => setJoinName(event.target.value)} placeholder="이름을 입력해 주세요" autoComplete="nickname" required /><button className="game-button game-button--coral" type="submit" disabled={isJoining || !joinName.trim()}>{isJoining ? '입장 중…' : '이 이름으로 참가하기'}</button></form>{joinError && <p role="alert">{joinError}</p>}<button className="classic-room__join-back" onClick={() => navigate('/')}>돌아가기</button></section></main>;
 
     return (
         <div className="classic-room">
