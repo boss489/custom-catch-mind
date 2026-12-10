@@ -5,12 +5,12 @@ import {
     query,
     orderBy,
     limit,
-    onSnapshot, getDoc, doc, updateDoc
+    onSnapshot, doc, runTransaction
 } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import './ChatBox.css'; // Import the CSS file
 
-function ChatBox({ roomId, currentUser, participants = [], gameSettings, gameStatus }) {
+function ChatBox({ roomId, currentUser, participants = [], gameSettings }) {
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     const messagesEndRef = useRef(null);
@@ -50,35 +50,34 @@ function ChatBox({ roomId, currentUser, participants = [], gameSettings, gameSta
         try {
             const messagesRef = collection(db, "rooms", roomId, "messages");
             const roomRef = doc(db, "rooms", roomId);
-            const roomDoc = await getDoc(roomRef);
+            const result = await runTransaction(db, async transaction => {
+                const roomDoc = await transaction.get(roomRef);
+                if (!roomDoc.exists()) throw new Error("방을 찾을 수 없습니다.");
+                const status = roomDoc.data().gameStatus || {};
+                const correct = status.isGameActive && status.selectedWord &&
+                    status.selectedWord.toLowerCase() === newMessage.trim().toLowerCase();
+                if (!correct || status.currentDrawer === currentUser.id) return { correct: !!correct, points: null };
+                if (status.guessedPlayers?.includes(currentUser.id)) return { correct: true, points: null };
+                const points = Math.ceil(Math.max(0, status.timeRemaining) / (gameSettings.drawTime || 60) * 100);
+                transaction.update(roomRef, { gameStatus: {
+                    ...status,
+                    guessedPlayers: [...(status.guessedPlayers || []), currentUser.id],
+                    playerScores: { ...status.playerScores,
+                        [currentUser.id]: (status.playerScores?.[currentUser.id] || 0) + points }
+                } });
+                return { correct: true, points };
+            });
 
-            if (!roomDoc.exists()) return;
-
-            if (
-                gameStatus.isGameActive &&
-                gameStatus.selectedWord?.toLowerCase() === newMessage.trim().toLowerCase() &&
-                !gameStatus.guessedPlayers?.includes(currentUser.id) &&
-                gameStatus.currentDrawer !== currentUser.id
-            ) {
-                // Award points
-                const pointsAwarded = Math.ceil(gameStatus.timeRemaining / gameSettings.drawTime * 100); // Example logic
-                const updatedScores = { ...gameStatus.playerScores, [currentUser.id]: gameStatus.playerScores[currentUser.id] + pointsAwarded };
-
-                await updateDoc(roomRef, {
-                    "gameStatus.guessedPlayers": [...gameStatus.guessedPlayers, currentUser.id],
-                    "gameStatus.playerScores": updatedScores
-                });
-
-                // Notify guess
+            if (result.correct && result.points !== null) {
                 await addDoc(messagesRef, {
-                    text: `${currentUser.name}님이 정답을 맞혔습니다! (+${pointsAwarded}점)`,
+                    text: `${currentUser.name || '참가자'}님이 정답을 맞혔습니다! (+${result.points}점)`,
                     sender: { id: "system", name: "System" },
                     timestamp: new Date()
                 });
             }
 
             // Send message
-            if (gameStatus.selectedWord?.toLowerCase() !== newMessage.trim().toLowerCase())
+            if (!result.correct)
             {
                 await addDoc(messagesRef, {
                     text: newMessage,
@@ -91,7 +90,7 @@ function ChatBox({ roomId, currentUser, participants = [], gameSettings, gameSta
         } catch (error) {
             console.error("Error sending message:", error);
         }
-    }, [newMessage, currentUser, roomId, gameSettings, gameStatus]);
+    }, [newMessage, currentUser, roomId, gameSettings]);
 
 
     return (

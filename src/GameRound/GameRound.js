@@ -15,6 +15,7 @@ const GameRound = ({
                        removeParticipant = () => {}
                    }) => {
     const isProcessing = useRef(false);
+    const advanceGameRef = useRef(null);
     const [prompt, setPrompt] = useState('');
     const messageDebounceRef = useRef(null);
 
@@ -60,67 +61,42 @@ const GameRound = ({
         isProcessing.current = true;
 
         try {
-            const updatedCompletedDrawers = [
-                ...(gameStatus.completedDrawers || []),
-                gameStatus.currentDrawer,
-            ].filter(Boolean);
-
-            const roundComplete = updatedCompletedDrawers.length === participants.length;
-
-            let updatedGameStatus;
             let message = '';
+            const changed = await updateGameStatus(current => {
+                if (!current.isGameActive || !current.selectedWord ||
+                    current.currentRound !== gameStatus.currentRound ||
+                    current.currentDrawer !== gameStatus.currentDrawer ||
+                    current.selectedWord !== gameStatus.selectedWord) return current;
+                if (reason === 'all_guessed' &&
+                    (current.guessedPlayers?.length || 0) < participants.length - 1) return current;
+                if (reason === 'time_expired' && current.timeRemaining > 0) return current;
 
-            if (roundComplete) {
-                const newRound = (gameStatus.currentRound || 0) + 1;
-
-                if (newRound > (gameSettings.rounds || 1)) {
-                    updatedGameStatus = {
-                        ...gameStatus,
-                        isGameActive: false,
-                        currentRound: gameStatus.currentRound,
-                        currentDrawer: null,
-                        timeRemaining: 0,
-                        completedDrawers: [],
-                        selectedWord: null,
-                        guessedPlayers: [],
-                        revealedHints: [],
-                        nextHintTime: null
-                    };
-                    message = "게임이 종료됐습니다!";
+                const completedDrawers = [
+                    ...(current.completedDrawers || []), current.currentDrawer
+                ].filter(Boolean);
+                const roundComplete = completedDrawers.length >= participants.length;
+                let nextDrawer;
+                let nextRound = current.currentRound;
+                if (roundComplete) {
+                    nextRound += 1;
+                    if (nextRound > (gameSettings.rounds || 1)) {
+                        message = "게임이 종료됐습니다!";
+                        return { ...current, isGameActive: false, currentDrawer: null,
+                            timeRemaining: 0, completedDrawers: [], selectedWord: null,
+                            guessedPlayers: [], revealedHints: [], nextHintTime: null };
+                    }
+                    nextDrawer = participants[0];
+                    message = `${nextRound}라운드 시작! ${nextDrawer?.name || '다음 참가자'}님이 제시어를 입력하고 있습니다.`;
                 } else {
-                    const firstDrawer = participants[0];
-                    updatedGameStatus = {
-                        ...gameStatus,
-                        currentRound: newRound,
-                        currentDrawer: firstDrawer?.id,
-                        timeRemaining: gameSettings.drawTime || 60,
-                        completedDrawers: [],
-                        selectedWord: null,
-                        guessedPlayers: [],
-                        revealedHints: [],
-                        nextHintTime: null
-                    };
-                    message = `${newRound}라운드 시작! ${firstDrawer?.name || '다음 참가자'}님이 제시어를 입력하고 있습니다.`;
+                    nextDrawer = participants.find(p => !completedDrawers.includes(p.id));
+                    message = `${nextDrawer?.name || '다음 참가자'}님이 제시어를 입력하고 있습니다.`;
                 }
-            } else {
-                const remainingDrawers = participants.filter(
-                    (p) => !updatedCompletedDrawers.includes(p.id)
-                );
-                const nextDrawer = remainingDrawers[0];
-                updatedGameStatus = {
-                    ...gameStatus,
-                    currentDrawer: nextDrawer?.id,
+                return { ...current, currentRound: nextRound, currentDrawer: nextDrawer?.id,
                     timeRemaining: gameSettings.drawTime || 60,
-                    completedDrawers: updatedCompletedDrawers,
-                    selectedWord: null,
-                    guessedPlayers: [],
-                    revealedHints: [],
-                    nextHintTime: null
-                };
-                message = `${nextDrawer?.name || '다음 참가자'}님이 제시어를 입력하고 있습니다.`;
-            }
-
-            await updateGameStatus(updatedGameStatus);
+                    completedDrawers: roundComplete ? [] : completedDrawers,
+                    selectedWord: null, guessedPlayers: [], revealedHints: [], nextHintTime: null };
+            });
+            if (!changed) return;
 
             const finalMessage = reason === 'all_guessed'
                 ? `모두 정답을 맞혔습니다! ${message}`
@@ -134,6 +110,7 @@ const GameRound = ({
             isProcessing.current = false;
         }
     }, [isRoomOwner, participants, gameStatus, gameSettings, updateGameStatus, addSystemMessage]);
+    advanceGameRef.current = advanceGame;
 
     const selectWord = useCallback(async (value) => {
         const word = value.trim();
@@ -142,17 +119,16 @@ const GameRound = ({
         try {
             const hintTimes = calculateHintTimes(gameSettings.drawTime, gameSettings.hints);
 
-            const updatedGameStatus = {
-                ...gameStatus,
-                selectedWord: word,
-                timeRemaining: gameSettings.drawTime || 60,
-                revealedHints: [],
-                drawingData: [],
-                nextHintTime: hintTimes[0] || null,
-                guessedPlayers: []
-            };
-
-            await updateGameStatus(updatedGameStatus);
+            const changed = await updateGameStatus(current => {
+                if (!current.isGameActive || current.selectedWord ||
+                    current.currentDrawer !== currentUser.id ||
+                    current.currentRound !== gameStatus.currentRound) return current;
+                return { ...current, selectedWord: word,
+                    timeRemaining: gameSettings.drawTime || 60,
+                    revealedHints: [], nextHintTime: hintTimes[0] || null,
+                    guessedPlayers: [] };
+            });
+            if (!changed) return;
             setPrompt('');
 
             const messagesRef = collection(db, "rooms", roomId, "messages");
@@ -167,74 +143,67 @@ const GameRound = ({
     }, [currentUser, gameStatus, gameSettings.drawTime, gameSettings.hints, updateGameStatus, roomId]);
 
     useEffect(() => {
-        if (gameStatus?.isGameActive && gameStatus.selectedWord && Array.isArray(participants)) {
+        if (isRoomOwner && gameStatus?.isGameActive && gameStatus.selectedWord && Array.isArray(participants)) {
             const nonDrawerCount = participants.length - 1;
             const allPlayersGuessed = (gameStatus.guessedPlayers?.length || 0) === nonDrawerCount;
 
             if (allPlayersGuessed && !isProcessing.current) {
-                updateGameStatus(prev => ({
-                    ...prev,
-                    timeRemaining: 0
-                }));
                 advanceGame('all_guessed');
             }
         }
-    }, [gameStatus?.guessedPlayers, participants?.length, participants, gameStatus?.isGameActive, gameStatus?.selectedWord, advanceGame, updateGameStatus]);
+    }, [isRoomOwner, gameStatus?.guessedPlayers, participants?.length, participants, gameStatus?.isGameActive, gameStatus?.selectedWord, advanceGame]);
 
     useEffect(() => {
         let timer;
 
         const updateTimer = async () => {
-            if (!gameStatus?.isGameActive || isProcessing.current) return;
+            if (isProcessing.current) return;
+            let expired = false;
+            try {
+                await updateGameStatus(prev => {
+                    if (!prev?.isGameActive || !prev.selectedWord) return prev;
 
-            await updateGameStatus(prev => {
-                if (!prev?.isGameActive) return prev;
-
-                if (!prev.selectedWord) return prev;
-
-                if (prev.timeRemaining > 0) {
-                    if (prev.nextHintTime === prev.timeRemaining) {
-                        const newPosition = getRandomUnrevealedPosition(
-                            prev.selectedWord,
-                            prev.revealedHints
-                        );
-                        if (newPosition !== null) {
-                            const hintTimes = calculateHintTimes(
-                                gameSettings.drawTime,
-                                gameSettings.hints
+                    if (prev.timeRemaining > 0) {
+                        if (prev.nextHintTime === prev.timeRemaining) {
+                            const newPosition = getRandomUnrevealedPosition(
+                                prev.selectedWord,
+                                prev.revealedHints
                             );
-                            const nextTime = hintTimes.find(time => time < prev.timeRemaining);
+                            if (newPosition !== null) {
+                                const hintTimes = calculateHintTimes(
+                                    gameSettings.drawTime,
+                                    gameSettings.hints
+                                );
+                                const nextTime = hintTimes.find(time => time < prev.timeRemaining);
 
-                            return {
-                                ...prev,
-                                revealedHints: [...(prev.revealedHints || []), newPosition],
-                                nextHintTime: nextTime || null,
-                                timeRemaining: prev.timeRemaining - 1
-                            };
+                                return {
+                                    ...prev,
+                                    revealedHints: [...(prev.revealedHints || []), newPosition],
+                                    nextHintTime: nextTime || null,
+                                    timeRemaining: prev.timeRemaining - 1
+                                };
+                            }
                         }
+                        return { ...prev, timeRemaining: prev.timeRemaining - 1 };
                     }
-                    return {
-                        ...prev,
-                        timeRemaining: prev.timeRemaining - 1
-                    };
-                }
 
-                if (prev.timeRemaining === 0 && !isProcessing.current) {
-                    setTimeout(() => advanceGame('time_expired'), 0);
-                }
-
-                return prev;
-            });
+                    expired = prev.timeRemaining <= 0;
+                    return prev;
+                });
+                if (expired) advanceGameRef.current?.('time_expired');
+            } catch (error) {
+                console.error("Error updating timer:", error);
+            }
         };
 
-        if (gameStatus?.isGameActive) {
+        if (isRoomOwner && gameStatus?.isGameActive && gameStatus?.selectedWord) {
             timer = setInterval(updateTimer, 1000);
         }
 
         return () => {
             if (timer) clearInterval(timer);
         };
-    }, [gameStatus?.isGameActive, advanceGame, updateGameStatus, gameSettings.drawTime, gameSettings.hints]);
+    }, [isRoomOwner, gameStatus?.isGameActive, gameStatus?.selectedWord, updateGameStatus, gameSettings.drawTime, gameSettings.hints]);
 
     const startGame = async () => {
         if (!isRoomOwner || !Array.isArray(participants) || participants.length === 0) return;

@@ -7,7 +7,8 @@ import {
     deleteDoc,
     onSnapshot,
     collection,
-    addDoc
+    addDoc,
+    runTransaction
 } from "firebase/firestore";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { db } from "../firebaseConfig";
@@ -328,18 +329,21 @@ function GameRoom() {
         }
     };
 
-    const updateGameStatus = async (newState) => {
-        try {
-            const gameDocRef = doc(db, "rooms", roomId);
-
-            // If the new state is a function (React updater), resolve it first
-            const resolvedState = typeof newState === "function" ? newState(gameStatus) : newState;
-
-            await updateDoc(gameDocRef, { gameStatus: resolvedState });
-        } catch (error) {
-            console.error("Error updating game status:", error);
-        }
-    };
+    const updateGameStatus = useCallback(async (newState) => {
+        const gameDocRef = doc(db, "rooms", roomId);
+        return runTransaction(db, async (transaction) => {
+            const roomSnap = await transaction.get(gameDocRef);
+            if (!roomSnap.exists()) throw new Error("방을 찾을 수 없습니다.");
+            const current = roomSnap.data().gameStatus || {};
+            const next = typeof newState === "function" ? newState(current) : newState;
+            if (next === current) return false;
+            const updates = { gameStatus: next };
+            if (next.currentDrawer !== current.currentDrawer ||
+                next.isGameActive !== current.isGameActive) updates.drawingData = [];
+            transaction.update(gameDocRef, updates);
+            return true;
+        });
+    }, [roomId]);
 
     // Render the room UI
     if (!isRoomActive) {
@@ -397,7 +401,6 @@ function GameRoom() {
                             currentUser={currentUser}
                             participants={participants}
                             gameSettings={gameSettings}
-                            gameStatus={gameStatus}
                         />
                     )}
                 </aside>
